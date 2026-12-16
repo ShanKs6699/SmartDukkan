@@ -29,6 +29,29 @@ app.add_middleware(
 )
 
 
+def normalize_items(raw_items: list) -> list[dict]:
+    normalized = []
+    for entry in raw_items:
+        if not isinstance(entry, dict):
+            continue
+        name = str(entry.get("name", "")).strip()
+        if not name:
+            continue
+        try:
+            quantity = float(entry.get("quantity", 1))
+            price = float(entry.get("price", 0))
+        except (TypeError, ValueError):
+            continue
+        if quantity <= 0 or price < 0:
+            continue
+        normalized.append({
+            "name": name,
+            "quantity": quantity,
+            "price": price,
+        })
+    return normalized
+
+
 @app.get("/")
 def home():
     return {"status": "SmartDukaan OCR Microservice Running"}
@@ -87,7 +110,12 @@ async def parse_bill_ocr(file: UploadFile = File(...)):
         )
 
         raw_text = (response.text or "").strip()
-        cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_text, flags=re.IGNORECASE | re.MULTILINE).strip()
+        cleaned = re.sub(
+            r"^```(?:json)?\s*|\s*```$",
+            "",
+            raw_text,
+            flags=re.IGNORECASE | re.MULTILINE,
+        ).strip()
         parsed_items = json.loads(cleaned)
 
         if not isinstance(parsed_items, list):
@@ -96,7 +124,7 @@ async def parse_bill_ocr(file: UploadFile = File(...)):
         return {
             "status": "success",
             "source": "gemini-ai-vision",
-            "extracted_items": parsed_items,
+            "extracted_items": normalize_items(parsed_items),
         }
     except HTTPException:
         raise
@@ -115,4 +143,5 @@ async def parse_bill_ocr(file: UploadFile = File(...)):
 if __name__ == "__main__":
     import uvicorn
 
-    uvicorn.run("main:app", host="127.0.0.1", port=8001, reload=True)
+    port = int(os.getenv("PORT", 8001))
+    uvicorn.run("main:app", host="0.0.0.0", port=port, reload=False)

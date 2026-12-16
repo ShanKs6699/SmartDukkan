@@ -20,6 +20,22 @@ if (!MONGO_URI) {
   process.exit(1);
 }
 
+// --- HELPERS ---
+const isValidObjectId = (id) => mongoose.Types.ObjectId.isValid(id);
+
+const rollbackStock = async (userId, deductedItems) => {
+  for (const item of deductedItems) {
+    try {
+      await Inventory.findOneAndUpdate(
+        { _id: item._id, userId },
+        { $inc: { stock: item.qty } }
+      );
+    } catch (rollbackErr) {
+      console.error('⚠️ Stock rollback failed for item:', item._id, rollbackErr);
+    }
+  }
+};
+
 // --- MIDDLEWARE ---
 app.use(express.json());
 app.use(cors());
@@ -65,6 +81,15 @@ const khataSchema = new mongoose.Schema({
   date: { type: Date, default: Date.now }
 });
 const Khata = mongoose.model('Khata', khataSchema);
+
+const expenseSchema = new mongoose.Schema({
+  userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  description: { type: String, required: true, trim: true },
+  amount: { type: Number, required: true, min: 0.01 },
+  category: { type: String, default: 'Utilities', trim: true },
+  date: { type: Date, default: Date.now }
+});
+const Expense = mongoose.model('Expense', expenseSchema);
 
 // --- AUTH MIDDLEWARE ---
 const authenticateToken = (req, res, next) => {
@@ -139,6 +164,9 @@ app.post('/api/auth/signup', async (req, res) => {
       }
     });
   } catch (error) {
+    if (error && error.code === 11000) {
+      return res.status(400).json({ error: 'Username or email already exists.' });
+    }
     res.status(500).json({ error: 'Server error during registration.' });
   }
 });
@@ -222,6 +250,10 @@ app.post('/api/inventory', authenticateToken, async (req, res) => {
 
 app.put('/api/inventory/:id', authenticateToken, async (req, res) => {
   try {
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({ error: 'Invalid inventory item ID.' });
+    }
+
     const updates = {};
     if (req.body.name !== undefined) {
       if (!String(req.body.name).trim()) return res.status(400).json({ error: 'Item name cannot be empty.' });
@@ -255,6 +287,10 @@ app.put('/api/inventory/:id', authenticateToken, async (req, res) => {
 
 app.delete('/api/inventory/:id', authenticateToken, async (req, res) => {
   try {
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({ error: 'Invalid inventory item ID.' });
+    }
+
     const deleted = await Inventory.findOneAndDelete({ _id: req.params.id, userId: req.user.userId });
     if (!deleted) return res.status(404).json({ error: 'Inventory item not found.' });
     res.json({ message: 'Inventory item deleted.' });
@@ -265,6 +301,7 @@ app.delete('/api/inventory/:id', authenticateToken, async (req, res) => {
 
 // --- BILLING / TRANSACTION ROUTES ---
 app.post('/api/billing', authenticateToken, async (req, res) => {
+  const deductedItems = [];
   try {
     const { items, paymentMethod, customerDetails } = req.body;
     if (!Array.isArray(items) || items.length === 0) {
@@ -282,7 +319,7 @@ app.post('/api/billing', authenticateToken, async (req, res) => {
 
     for (const item of items) {
       const qty = Number(item.qty);
-      if (!item._id || Number.isNaN(qty) || qty <= 0) {
+      if (!item._id || !isValidObjectId(item._id) || Number.isNaN(qty) || qty <= 0) {
         return res.status(400).json({ error: 'Each item must have a valid _id and positive qty.' });
       }
 
@@ -305,7 +342,6 @@ app.post('/api/billing', authenticateToken, async (req, res) => {
       });
     }
 
-    // Deduct stock per item only after validation
     for (const pItem of pricedItems) {
       const updatedStock = await Inventory.findOneAndUpdate(
         { _id: pItem._id, userId: req.user.userId, stock: { $gte: pItem.qty } },
@@ -313,8 +349,10 @@ app.post('/api/billing', authenticateToken, async (req, res) => {
         { new: true }
       );
       if (!updatedStock) {
+        await rollbackStock(req.user.userId, deductedItems);
         return res.status(409).json({ error: `Stock changed while processing ${pItem.name}. Please retry.` });
       }
+      deductedItems.push(pItem);
     }
 
     const newTx = new Transaction({
@@ -337,6 +375,7 @@ app.post('/api/billing', authenticateToken, async (req, res) => {
 
     res.status(201).json({ message: 'Checkout successful!', transaction: newTx });
   } catch (err) {
+    await rollbackStock(req.user.userId, deductedItems);
     res.status(500).json({ error: 'Checkout failed' });
   }
 });
@@ -351,8 +390,21 @@ app.get('/api/khata', authenticateToken, async (req, res) => {
   }
 });
 
+app.get('/api/khata/paid', authenticateToken, async (req, res) => {
+  try {
+    const paidList = await Khata.find({ userId: req.user.userId, status: 'PAID' });
+    res.json(paidList);
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to fetch paid Khata records' });
+  }
+});
+
 app.post('/api/khata/pay/:id', authenticateToken, async (req, res) => {
   try {
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({ error: 'Invalid Khata record ID.' });
+    }
+
     const updated = await Khata.findOneAndUpdate(
       { _id: req.params.id, userId: req.user.userId },
       { status: 'PAID' },
@@ -366,16 +418,8 @@ app.post('/api/khata/pay/:id', authenticateToken, async (req, res) => {
     res.status(500).json({ error: 'Failed to update Khata status' });
   }
 });
-// --- EXPENSE SCHEMA & ROUTES ---
-const expenseSchema = new mongoose.Schema({
-  userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-  description: { type: String, required: true, trim: true },
-  amount: { type: Number, required: true, min: 0.01 },
-  category: { type: String, default: 'Utilities', trim: true },
-  date: { type: Date, default: Date.now }
-});
-const Expense = mongoose.model('Expense', expenseSchema);
 
+// --- EXPENSE ROUTES ---
 app.get('/api/expenses', authenticateToken, async (req, res) => {
   try {
     const list = await Expense.find({ userId: req.user.userId }).sort({ date: -1 });

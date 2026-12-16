@@ -12,6 +12,28 @@ const OCR_API_URL =
   process.env.REACT_APP_OCR_URL ||
   'http://localhost:8001';
 
+// ================= THEMES =================
+const themes = {
+  dark: {
+    bg: '#0f172a',
+    headerBg: '#1e293b',
+    cardBg: '#1e293b',
+    text: '#f8fafc',
+    subText: '#94a3b8',
+    border: '#334155',
+    inputBg: '#0f172a'
+  },
+  light: {
+    bg: '#f1f5f9',
+    headerBg: '#ffffff',
+    cardBg: '#ffffff',
+    text: '#0f172a',
+    subText: '#64748b',
+    border: '#cbd5e1',
+    inputBg: '#f8fafc'
+  }
+};
+
 // ================= TRANSLATIONS =================
 const translations = {
   en: {
@@ -96,7 +118,7 @@ const translations = {
     noKhata: "No active credit dues.",
     markPaid: "Mark as Paid",
     ledgerMetrics: "Financial Reports & Ledger Metrics",
-    totalRevenue: "Total Revenue (Cash + UPI)",
+    totalRevenue: "Total Revenue (Cash + UPI + Paid Khata)",
     netBalance: "Net Balance (Revenue - Expenses)",
     totalInventoryCost: "Total Stock Value",
     recentLedger: "Recent Transactions Ledger",
@@ -193,7 +215,7 @@ const translations = {
     noKhata: "कोई सक्रिय उधार बकाया नहीं है।",
     markPaid: "भुगतान हो गया चिह्नित करें",
     ledgerMetrics: "वित्तीय रिपोर्ट और बहीखाता मेट्रिक्स",
-    totalRevenue: "कुल आय (नकद + UPI)",
+    totalRevenue: "कुल आय (नकद + UPI + भुगतान खाता)",
     netBalance: "शुद्ध शेष (आय - खर्चे)",
     totalInventoryCost: "कुल स्टॉक मूल्य",
     recentLedger: "हाल के लेन-देन का बहीखाता",
@@ -220,13 +242,15 @@ export default function App() {
   const [profile, setProfile] = useState(() => {
     try {
       const saved = localStorage.getItem('smartdukaan_profile');
-      return saved ? JSON.parse(saved) : {
-        shopName: 'SmartDukaan',
-        ownerName: 'Admin',
-        phone: '9876543210',
-        address: '14/2 Park Street',
-        gstin: '19AABCT1332L1ZS'
-      };
+      return saved
+        ? JSON.parse(saved)
+        : {
+            shopName: 'SmartDukaan',
+            ownerName: 'Admin',
+            phone: '9876543210',
+            address: '14/2 Park Street',
+            gstin: '19AABCT1332L1ZS'
+          };
     } catch {
       return {
         shopName: 'SmartDukaan',
@@ -241,40 +265,65 @@ export default function App() {
   const [inventory, setInventory] = useState([]);
   const [transactions, setTransactions] = useState([]);
   const [expenses, setExpenses] = useState([]);
+  const [cashUpiRevenue, setCashUpiRevenue] = useState(0);
+  const [paidKhataTotal, setPaidKhataTotal] = useState(0);
   const [report, setReport] = useState({ totalRevenue: 0.0 });
   const [khataList, setKhataList] = useState([]);
 
   const currentTheme = themes[theme];
   const t = translations[lang];
 
-
   const handleLogout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('smartdukaan_profile');
     setToken(null);
     setInventory([]);
+    setTransactions([]);
+    setExpenses([]);
     setKhataList([]);
+    setCashUpiRevenue(0);
+    setPaidKhataTotal(0);
+    setReport({ totalRevenue: 0.0 });
     setCurrentView('landing');
   };
 
-    useEffect(() => {
+  const refreshKhata = async (authTok) => {
+    const res = await fetch(`${AUTH_API_URL}/api/khata`, {
+      headers: { Authorization: `Bearer ${authTok}` }
+    });
+    if (res.ok) {
+      const khataData = await res.json();
+      setKhataList(
+        khataData.map((k) => ({
+          ...k,
+          phoneNumber: k.phone || k.phoneNumber || '',
+          amount: k.dueAmount ?? k.amount ?? 0
+        }))
+      );
+    }
+  };
+
+  useEffect(() => {
     if (!token) return;
     setCurrentView((prev) => (prev === 'landing' ? 'dashboard' : prev));
 
-        const loadDashboardData = async () => {
+    const loadDashboardData = async () => {
       try {
         const headers = { Authorization: `Bearer ${token}` };
-        const [invRes, khataRes, expRes, txRes, profRes] = await Promise.all([
+        const [invRes, khataRes, paidKhataRes, expRes, txRes, profRes] = await Promise.all([
           fetch(`${AUTH_API_URL}/api/inventory`, { headers }),
           fetch(`${AUTH_API_URL}/api/khata`, { headers }),
+          fetch(`${AUTH_API_URL}/api/khata/paid`, { headers }),
           fetch(`${AUTH_API_URL}/api/expenses`, { headers }),
           fetch(`${AUTH_API_URL}/api/transactions`, { headers }),
           fetch(`${AUTH_API_URL}/api/profile`, { headers })
         ]);
 
         if (
-          invRes.status === 401 || invRes.status === 403 ||
-          khataRes.status === 401 || khataRes.status === 403
+          invRes.status === 401 ||
+          invRes.status === 403 ||
+          khataRes.status === 401 ||
+          khataRes.status === 403
         ) {
           handleLogout();
           return;
@@ -294,6 +343,13 @@ export default function App() {
               amount: k.dueAmount ?? k.amount ?? 0
             }))
           );
+        }
+
+        let paidSum = 0;
+        if (paidKhataRes.ok) {
+          const paidData = await paidKhataRes.json();
+          paidSum = paidData.reduce((sum, k) => sum + Number(k.dueAmount ?? k.amount ?? 0), 0);
+          setPaidKhataTotal(paidSum);
         }
 
         if (expRes.ok) {
@@ -320,7 +376,8 @@ export default function App() {
             };
           });
           setTransactions(mappedTx);
-          setReport({ totalRevenue: revSum });
+          setCashUpiRevenue(revSum);
+          setReport({ totalRevenue: revSum + paidSum });
         }
 
         if (profRes.ok) {
@@ -339,7 +396,7 @@ export default function App() {
     loadDashboardData();
   }, [token]);
 
-  const totalExpensesSum = expenses.reduce((sum, exp) => sum + exp.amount, 0);
+  const totalExpensesSum = expenses.reduce((sum, exp) => sum + Number(exp.amount || 0), 0);
   const netBalanceVal = report.totalRevenue - totalExpensesSum;
 
   if (currentView === 'landing' && !token) {
@@ -442,20 +499,28 @@ export default function App() {
             inventory={inventory}
             setInventory={setInventory}
             setTransactions={setTransactions}
+            setCashUpiRevenue={setCashUpiRevenue}
             setReport={setReport}
-            setKhataList={setKhataList}
+            refreshKhata={() => refreshKhata(token)}
             token={token}
           />
         )}
-               {activeTab === 'expenses' && (
+        {activeTab === 'expenses' && (
           <ExpensesView t={t} theme={currentTheme} expenses={expenses} setExpenses={setExpenses} token={token} />
         )}
-
         {activeTab === 'khata' && (
-          <KhataView t={t} theme={currentTheme} khataList={khataList} setKhataList={setKhataList} token={token} />
+          <KhataView
+            t={t}
+            theme={currentTheme}
+            khataList={khataList}
+            setKhataList={setKhataList}
+            setPaidKhataTotal={setPaidKhataTotal}
+            setReport={setReport}
+            token={token}
+          />
         )}
         {activeTab === 'ocr' && <OcrView t={t} theme={currentTheme} />}
-                {activeTab === 'profile' && (
+        {activeTab === 'profile' && (
           <ProfileView
             t={t}
             theme={currentTheme}
@@ -467,7 +532,6 @@ export default function App() {
             }}
           />
         )}
-
       </main>
     </div>
   );
@@ -530,7 +594,7 @@ function OcrView({ t, theme }) {
           <FileText size={48} color="#6366f1" />
         </div>
         <h4 style={{ margin: '0 0 10px 0', fontSize: '18px' }}>{t.ocrTitle}</h4>
-        <p style={{ fontSize: '14px', opacity: 0.8, marginBottom: '24px', maxWidth: '400px', margin: '0 auto 24px auto' }}>
+        <p style={{ fontSize: '14px', opacity: 0.8, margin: '0 auto 24px auto', maxWidth: '400px' }}>
           {t.ocrDesc}
         </p>
 
@@ -580,10 +644,13 @@ function LoginView({ onLoginSuccess, onSwitchToSignup, onBack }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     setError('');
+    setSubmitting(true);
     try {
       const res = await fetch(`${AUTH_API_URL}/api/auth/login`, {
         method: 'POST',
@@ -598,6 +665,8 @@ function LoginView({ onLoginSuccess, onSwitchToSignup, onBack }) {
       }
     } catch {
       setError('Cannot connect to backend server. Make sure server.js is running.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -618,7 +687,7 @@ function LoginView({ onLoginSuccess, onSwitchToSignup, onBack }) {
             <label style={authStyles.label}>Password</label>
             <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Enter your password" style={authStyles.inputFieldBlue} required />
           </div>
-          <button type="submit" style={authStyles.submitBtnBlue}>Login</button>
+          <button type="submit" disabled={submitting} style={authStyles.submitBtnBlue}>{submitting ? 'Logging in...' : 'Login'}</button>
         </form>
         <div style={authStyles.signupText}>
           Don't have an account? <span onClick={onSwitchToSignup} style={authStyles.linkBlue}>Sign Up</span>
@@ -641,6 +710,7 @@ function SignupView({ onSignupSuccess, onSwitchToLogin, onBack }) {
   });
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -648,7 +718,9 @@ function SignupView({ onSignupSuccess, onSwitchToLogin, onBack }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     setError('');
+    setSubmitting(true);
     try {
       const res = await fetch(`${AUTH_API_URL}/api/auth/signup`, {
         method: 'POST',
@@ -664,6 +736,8 @@ function SignupView({ onSignupSuccess, onSwitchToLogin, onBack }) {
       }
     } catch {
       setError('Cannot connect to backend server.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -709,7 +783,7 @@ function SignupView({ onSignupSuccess, onSwitchToLogin, onBack }) {
             <label style={authStyles.label}>GSTIN * (Compulsory)</label>
             <input type="text" name="gstin" value={formData.gstin} onChange={handleChange} placeholder="19AABCT1332L1ZS" style={authStyles.inputFieldBlue} required />
           </div>
-          <button type="submit" style={authStyles.submitBtnBlue}>Complete Sign Up</button>
+          <button type="submit" disabled={submitting} style={authStyles.submitBtnBlue}>{submitting ? 'Creating Account...' : 'Complete Sign Up'}</button>
         </form>
         <div style={authStyles.signupText}>
           Already have an account? <span onClick={onSwitchToLogin} style={authStyles.linkBlue}>Login</span>
@@ -726,10 +800,13 @@ function InventoryView({ t, theme, inventory, setInventory, token }) {
   const [price, setPrice] = useState('');
   const [stock, setStock] = useState('');
   const [msg, setMsg] = useState({ text: '', type: '' });
+  const [submitting, setSubmitting] = useState(false);
 
   const handleAddItem = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     setMsg({ text: '', type: '' });
+    setSubmitting(true);
     try {
       const res = await fetch(`${AUTH_API_URL}/api/inventory`, {
         method: 'POST',
@@ -753,6 +830,8 @@ function InventoryView({ t, theme, inventory, setInventory, token }) {
       setStock('');
     } catch {
       setMsg({ text: 'Failed to reach backend.', type: 'error' });
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -792,7 +871,7 @@ function InventoryView({ t, theme, inventory, setInventory, token }) {
             <label style={styles.label}>{t.initialStock}</label>
             <input type="number" min="0" value={stock} onChange={(e) => setStock(e.target.value)} placeholder={t.stockPlaceholder} required style={{ ...styles.input, background: theme.inputBg, color: theme.text, borderColor: theme.border }} />
           </div>
-          <button type="submit" style={styles.submitBtn}>{t.saveItem}</button>
+          <button type="submit" disabled={submitting} style={styles.submitBtn}>{submitting ? 'Saving...' : t.saveItem}</button>
           {msg.text && <p style={{ color: msg.type === 'success' ? '#10b981' : '#ef4444', margin: 0, fontSize: '13px' }}>{msg.text}</p>}
         </form>
       </div>
@@ -844,7 +923,17 @@ function InventoryView({ t, theme, inventory, setInventory, token }) {
   );
 }
 
-function BillingView({ t, theme, inventory, setInventory, setTransactions, setReport, setKhataList, token }) {
+function BillingView({
+  t,
+  theme,
+  inventory,
+  setInventory,
+  setTransactions,
+  setCashUpiRevenue,
+  setReport,
+  refreshKhata,
+  token
+}) {
   const [searchTerm, setSearchTerm] = useState('');
   const [cart, setCart] = useState([]);
   const [phoneNumber, setPhoneNumber] = useState('');
@@ -852,6 +941,7 @@ function BillingView({ t, theme, inventory, setInventory, setTransactions, setRe
   const [paymentMethod, setPaymentMethod] = useState('CASH');
   const [gstRate, setGstRate] = useState(5);
   const [msg, setMsg] = useState({ text: '', type: '' });
+  const [submitting, setSubmitting] = useState(false);
 
   const filteredInventory = inventory.filter(
     (item) => searchTerm.trim() && item.name.toLowerCase().includes(searchTerm.toLowerCase())
@@ -907,6 +997,7 @@ function BillingView({ t, theme, inventory, setInventory, setTransactions, setRe
 
   const handleBill = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     setMsg({ text: '', type: '' });
     if (phoneNumber.length !== 10) {
       setMsg({ text: t.phoneError, type: 'error' });
@@ -917,6 +1008,7 @@ function BillingView({ t, theme, inventory, setInventory, setTransactions, setRe
       return;
     }
 
+    setSubmitting(true);
     try {
       const res = await fetch(`${AUTH_API_URL}/api/billing`, {
         method: 'POST',
@@ -954,18 +1046,11 @@ function BillingView({ t, theme, inventory, setInventory, setTransactions, setRe
       setTransactions((prev) => [newTx, ...prev]);
 
       if (paymentMethod === 'CASH' || paymentMethod === 'UPI') {
+        setCashUpiRevenue((prev) => prev + billedAmount);
         setReport((prev) => ({ totalRevenue: prev.totalRevenue + billedAmount }));
         setMsg({ text: t.checkoutSuccessCash, type: 'success' });
       } else {
-        setKhataList((prev) => [
-          ...prev,
-          {
-            _id: 'KH-' + Math.floor(1000 + Math.random() * 9000),
-            customerName: customerName || 'Valued Customer',
-            phoneNumber,
-            amount: billedAmount
-          }
-        ]);
+        await refreshKhata();
         setMsg({ text: t.checkoutSuccessKhata, type: 'success' });
       }
 
@@ -974,6 +1059,8 @@ function BillingView({ t, theme, inventory, setInventory, setTransactions, setRe
       setCart([]);
     } catch {
       setMsg({ text: 'Failed to reach billing server.', type: 'error' });
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -1086,7 +1173,7 @@ function BillingView({ t, theme, inventory, setInventory, setTransactions, setRe
               <option value="KHATA">{t.khataMode}</option>
             </select>
           </div>
-          <button type="submit" style={styles.submitBtn}>{t.completeCheckout}</button>
+          <button type="submit" disabled={submitting} style={styles.submitBtn}>{submitting ? 'Processing...' : t.completeCheckout}</button>
           {msg.text && <p style={{ color: msg.type === 'success' ? '#10b981' : '#ef4444', margin: '5px 0 0' }}>{msg.text}</p>}
         </form>
       </div>
@@ -1099,9 +1186,11 @@ function ExpensesView({ t, theme, expenses, setExpenses, token }) {
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState('Utilities');
   const [msg, setMsg] = useState({ text: '', type: '' });
+  const [submitting, setSubmitting] = useState(false);
 
   const handleAddExpense = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     setMsg({ text: '', type: '' });
     const parsedAmt = parseFloat(amount);
     if (isNaN(parsedAmt) || parsedAmt <= 0) {
@@ -1109,6 +1198,7 @@ function ExpensesView({ t, theme, expenses, setExpenses, token }) {
       return;
     }
 
+    setSubmitting(true);
     try {
       const res = await fetch(`${AUTH_API_URL}/api/expenses`, {
         method: 'POST',
@@ -1140,6 +1230,8 @@ function ExpensesView({ t, theme, expenses, setExpenses, token }) {
       setAmount('');
     } catch {
       setMsg({ text: 'Cannot connect to backend server.', type: 'error' });
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -1166,7 +1258,7 @@ function ExpensesView({ t, theme, expenses, setExpenses, token }) {
               <option value="Miscellaneous">{t.catMisc}</option>
             </select>
           </div>
-          <button type="submit" style={styles.submitBtn}>{t.addExpenseBtn}</button>
+          <button type="submit" disabled={submitting} style={styles.submitBtn}>{submitting ? 'Saving...' : t.addExpenseBtn}</button>
           {msg.text && <p style={{ color: msg.type === 'success' ? '#10b981' : '#ef4444', margin: 0, fontSize: '13px' }}>{msg.text}</p>}
         </form>
       </div>
@@ -1196,8 +1288,10 @@ function ExpensesView({ t, theme, expenses, setExpenses, token }) {
   );
 }
 
-function KhataView({ t, theme, khataList, setKhataList, token }) {
-  const markAsPaid = async (id) => {
+function KhataView({ t, theme, khataList, setKhataList, setPaidKhataTotal, setReport, token }) {
+  const markAsPaid = async (khataItem) => {
+    const id = khataItem._id;
+    const settledAmt = Number(khataItem.amount ?? khataItem.dueAmount ?? 0);
     try {
       const res = await fetch(`${AUTH_API_URL}/api/khata/pay/${id}`, {
         method: 'POST',
@@ -1205,6 +1299,8 @@ function KhataView({ t, theme, khataList, setKhataList, token }) {
       });
       if (res.ok) {
         setKhataList((prev) => prev.filter((k) => k._id !== id));
+        setPaidKhataTotal((prev) => prev + settledAmt);
+        setReport((prev) => ({ ...prev, totalRevenue: prev.totalRevenue + settledAmt }));
       }
     } catch {
       // Ignore transient error
@@ -1223,7 +1319,7 @@ function KhataView({ t, theme, khataList, setKhataList, token }) {
               <strong>{k.customerName}</strong> ({k.phoneNumber})
               <div style={{ color: '#ef4444', fontWeight: 'bold', fontSize: '13px' }}>Due: ₹{Number(k.amount).toFixed(2)}</div>
             </div>
-            <button type="button" onClick={() => markAsPaid(k._id)} style={{ background: '#10b981', color: '#fff', border: 'none', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold' }}>{t.markPaid}</button>
+            <button type="button" onClick={() => markAsPaid(k)} style={{ background: '#10b981', color: '#fff', border: 'none', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold' }}>{t.markPaid}</button>
           </div>
         ))
       )}
@@ -1296,6 +1392,7 @@ function ReportsView({ t, theme, inventory, transactions, report, totalExpenses,
 function ProfileView({ t, theme, profile, setProfile, token }) {
   const [formData, setFormData] = useState(profile);
   const [msg, setMsg] = useState({ text: '', type: '' });
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     setFormData(profile);
@@ -1316,6 +1413,7 @@ function ProfileView({ t, theme, profile, setProfile, token }) {
 
   const saveProfile = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     setMsg({ text: '', type: '' });
     if (formData.phone.length !== 10) {
       setMsg({ text: 'Phone number must be exactly 10 digits.', type: 'error' });
@@ -1326,6 +1424,7 @@ function ProfileView({ t, theme, profile, setProfile, token }) {
       return;
     }
 
+    setSubmitting(true);
     try {
       const res = await fetch(`${AUTH_API_URL}/api/profile`, {
         method: 'PUT',
@@ -1345,6 +1444,8 @@ function ProfileView({ t, theme, profile, setProfile, token }) {
       setMsg({ text: t.profileSuccess, type: 'success' });
     } catch {
       setMsg({ text: 'Cannot connect to backend server.', type: 'error' });
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -1357,19 +1458,14 @@ function ProfileView({ t, theme, profile, setProfile, token }) {
         <div><label style={styles.label}>{t.phoneNumLabelProfile}</label><input type="tel" maxLength="10" name="phone" value={formData.phone} onChange={handleChange} required style={{ ...styles.input, background: theme.inputBg, color: theme.text, borderColor: theme.border }} /></div>
         <div><label style={styles.label}>{t.addressLabel}</label><input type="text" name="address" value={formData.address} onChange={handleChange} required style={{ ...styles.input, background: theme.inputBg, color: theme.text, borderColor: theme.border }} /></div>
         <div><label style={styles.label}>{t.gstinLabel}</label><input type="text" name="gstin" value={formData.gstin} onChange={handleChange} required style={{ ...styles.input, background: theme.inputBg, color: theme.text, borderColor: theme.border }} /></div>
-        <button type="submit" style={styles.submitBtn}>{t.saveProfile}</button>
+        <button type="submit" disabled={submitting} style={styles.submitBtn}>{submitting ? 'Saving...' : t.saveProfile}</button>
         {msg.text && <p style={{ color: msg.type === 'success' ? '#10b981' : '#ef4444', margin: '5px 0 0' }}>{msg.text}</p>}
       </form>
     </div>
   );
 }
 
-/* ================= THEMES & STYLING ================= */
-const themes = {
-  dark: { bg: '#0f172a', headerBg: '#1e293b', cardBg: '#1e293b', text: '#f8fafc', subText: '#94a3b8', border: '#334155', inputBg: '#0f172a' },
-  light: { bg: '#f1f5f9', headerBg: '#ffffff', cardBg: '#ffffff', text: '#0f172a', subText: '#64748b', border: '#cbd5e1', inputBg: '#f8fafc' }
-};
-
+/* ================= STYLING ================= */
 const authStyles = {
   loginBodyRed: {
     backgroundColor: '#120404',
