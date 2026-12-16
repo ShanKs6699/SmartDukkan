@@ -1,0 +1,118 @@
+import io
+import json
+import os
+import re
+
+from dotenv import load_dotenv
+from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from PIL import Image, UnidentifiedImageError
+
+load_dotenv()
+
+app = FastAPI(title="SmartDukaan OCR Microservice")
+
+MAX_FILE_BYTES = 8 * 1024 * 1024  # 8 MB limit
+ALLOWED_IMAGE_TYPES = {
+    "image/jpeg",
+    "image/jpg",
+    "image/png",
+    "image/webp",
+}
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.get("/")
+def home():
+    return {"status": "SmartDukaan OCR Microservice Running"}
+
+
+@app.post("/api/ocr-bill")
+async def parse_bill_ocr(file: UploadFile = File(...)):
+    """
+    Reads an uploaded bill image, extracts line items via Gemini,
+    and returns structured JSON data.
+    """
+    api_key = os.getenv("GEMINI_API_KEY")
+    if not api_key or not api_key.strip():
+        raise HTTPException(
+            status_code=500,
+            detail="GEMINI_API_KEY is not configured in the environment.",
+        )
+
+    if file.content_type and file.content_type.lower() not in ALLOWED_IMAGE_TYPES:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported file type '{file.content_type}'. Upload a JPEG, PNG, or WEBP image.",
+        )
+
+    image_bytes = await file.read()
+    if not image_bytes:
+        raise HTTPException(status_code=400, detail="Uploaded file is empty.")
+    if len(image_bytes) > MAX_FILE_BYTES:
+        raise HTTPException(status_code=413, detail="Image file exceeds the 8 MB limit.")
+
+    try:
+        image = Image.open(io.BytesIO(image_bytes))
+        image.verify()
+        # Re-open after verify() before passing to Gemini
+        image = Image.open(io.BytesIO(image_bytes))
+    except (UnidentifiedImageError, OSError):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid or unreadable image file (PDFs are not supported directly).",
+        )
+
+    try:
+        from google import genai
+
+        client = genai.Client(api_key=api_key.strip())
+        prompt = """
+        Extract items from this supplier bill or invoice image.
+        Return ONLY a raw JSON array of objects with keys: "name", "quantity", "price".
+        Do not include any extra text or markdown fences.
+        Example format: [{"name": "Sugar 1kg", "quantity": 10, "price": 420}]
+        """
+
+        response = client.models.generate_content(
+            model="gemini-3.6-flash",
+            contents=[image, prompt],
+        )
+
+        raw_text = (response.text or "").strip()
+        cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_text, flags=re.IGNORECASE | re.MULTILINE).strip()
+        parsed_items = json.loads(cleaned)
+
+        if not isinstance(parsed_items, list):
+            raise ValueError("Model output was not a JSON array.")
+
+        return {
+            "status": "success",
+            "source": "gemini-ai-vision",
+            "extracted_items": parsed_items,
+        }
+    except HTTPException:
+        raise
+    except json.JSONDecodeError:
+        raise HTTPException(
+            status_code=502,
+            detail="Gemini returned invalid JSON while parsing the bill.",
+        )
+    except Exception as e:
+        raise HTTPException(
+            status_code=502,
+            detail=f"OCR extraction failed: {e}",
+        )
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run("main:app", host="127.0.0.1", port=8001, reload=True)
