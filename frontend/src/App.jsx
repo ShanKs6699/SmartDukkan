@@ -12,62 +12,6 @@ const OCR_API_URL =
   process.env.REACT_APP_OCR_URL ||
   'http://localhost:8001';
 
-// ================= INLINE SVG LOGO =================
-const SmartDukaanLogo = ({ size = 38 }) => (
-  <svg
-    width={size}
-    height={size}
-    viewBox="0 0 64 64"
-    fill="none"
-    xmlns="http://www.w3.org/2000/svg"
-    style={{ display: 'inline-block', verticalAlign: 'middle', flexShrink: 0 }}
-    aria-label="SmartDukaan logo"
-  >
-    <defs>
-      <linearGradient id="sdBlueGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stopColor="#2563eb" />
-        <stop offset="50%" stopColor="#3b82f6" />
-        <stop offset="100%" stopColor="#60a5fa" />
-      </linearGradient>
-      <linearGradient id="sdAccentGrad" x1="0%" y1="100%" x2="100%" y2="0%">
-        <stop offset="0%" stopColor="#0284c7" />
-        <stop offset="100%" stopColor="#38bdf8" />
-      </linearGradient>
-    </defs>
-    <rect width="64" height="64" rx="16" fill="url(#sdBlueGrad)" />
-    <path
-      d="M16 25L21 15H43L48 25"
-      stroke="#ffffff"
-      strokeWidth="3.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-    <path
-      d="M16 25C16 26.5 17.5 28 19.5 28C21.5 28 22.5 26.5 22.5 25C22.5 26.5 24 28 26 28C28 28 29 26.5 29 25C29 26.5 30.5 28 32.5 28C34.5 28 35.5 26.5 35.5 25C35.5 26.5 37 28 39 28C41 28 42 26.5 42 25C42 26.5 43.5 28 45.5 28C47.5 28 48 26.5 48 25"
-      fill="#ffffff"
-    />
-    <rect
-      x="19"
-      y="28"
-      width="26"
-      height="22"
-      rx="3"
-      fill="url(#sdAccentGrad)"
-      stroke="#ffffff"
-      strokeWidth="2.5"
-    />
-    <path
-      d="M26 35H38M26 35C26 35 28 39 32 39C36 39 38 41 38 43C38 45 35 46 32 46H26"
-      stroke="#ffffff"
-      strokeWidth="3"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-    <circle cx="28" cy="42" r="1.5" fill="#ffffff" />
-    <circle cx="36" cy="42" r="1.5" fill="#ffffff" />
-  </svg>
-);
-
 // ================= THEMES =================
 const themes = {
   dark: {
@@ -152,10 +96,17 @@ const translations = {
     digitalPaymentBox: '📱 Scan & Pay via UPI',
     scanInstruction: 'Scan this QR code using GPay, PhonePe, or Paytm to pay:',
     ocrTitle: 'Smart Document OCR',
-    ocrDesc: 'Upload bills, invoices, or receipts to parse line items via the OCR service.',
+    ocrDesc: 'Upload bills, invoices, or receipts to review items and merge stock into inventory.',
     ocrUploadBtn: 'Upload Document',
     ocrProcessing: 'Processing Document...',
     ocrSuccess: 'Data extracted successfully!',
+    ocrReviewTitle: 'Review Extracted Items (Merge into Inventory)',
+    ocrSelectAll: 'Select All',
+    ocrClearAll: 'Clear All',
+    ocrMergeBtn: 'Merge Selected into Inventory',
+    ocrMerging: 'Merging Stock...',
+    ocrShowJson: 'Show Raw JSON',
+    ocrHideJson: 'Hide Raw JSON',
     expenseTitle: 'Expense Tracker',
     descLabel: 'Description *',
     descPlaceholder: 'e.g. Electricity Bill',
@@ -249,10 +200,17 @@ const translations = {
     digitalPaymentBox: '📱 UPI से स्कैन और भुगतान करें',
     scanInstruction: 'भुगतान करने के लिए GPay, PhonePe या Paytm से इस QR को स्कैन करें:',
     ocrTitle: 'स्मार्ट दस्तावेज़ ओसीआर',
-    ocrDesc: 'बिल या इनवॉइस अपलोड करके डेटा निकालें।',
+    ocrDesc: 'बिल या इनवॉइस अपलोड करके आइटम जांचें और मौजूदा इन्वेंट्री में स्टॉक मर्ज करें।',
     ocrUploadBtn: 'दस्तावेज़ अपलोड करें',
     ocrProcessing: 'दस्तावेज़ प्रोसेस हो रहा है...',
     ocrSuccess: 'डेटा सफलतापूर्वक निकाला गया!',
+    ocrReviewTitle: 'निकाले गए आइटम जांचें (इन्वेंट्री में मर्ज करें)',
+    ocrSelectAll: 'सभी चुनें',
+    ocrClearAll: 'सभी हटाएं',
+    ocrMergeBtn: 'चुने हुए आइटम इन्वेंट्री में मर्ज करें',
+    ocrMerging: 'स्टॉक मर्ज हो रहा है...',
+    ocrShowJson: 'Raw JSON देखें',
+    ocrHideJson: 'Raw JSON छुपाएं',
     expenseTitle: 'खर्च ट्रैकर',
     descLabel: 'विवरण *',
     descPlaceholder: 'उदा. बिजली का बिल',
@@ -522,12 +480,9 @@ export default function App() {
           <button onClick={() => setLang((prev) => (prev === 'en' ? 'hi' : 'en'))} style={styles.hindiBtn}>
             {lang === 'en' ? '🇮🇳 हिंदी (Hindi)' : '🇬🇧 English'}
           </button>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <SmartDukaanLogo size={38} />
-            <div>
-              <h1 style={styles.dashboardTitle}>{profile.shopName} ({t.title})</h1>
-              <p style={styles.dashboardSub}>{t.ownerSub}: {profile.ownerName} | Ph: {profile.phone}</p>
-            </div>
+          <div>
+            <h1 style={styles.dashboardTitle}>{profile.shopName} ({t.title})</h1>
+            <p style={styles.dashboardSub}>{t.ownerSub}: {profile.ownerName} | Ph: {profile.phone}</p>
           </div>
         </div>
 
@@ -595,7 +550,15 @@ export default function App() {
             token={token}
           />
         )}
-        {activeTab === 'ocr' && <OcrView t={t} theme={currentTheme} />}
+        {activeTab === 'ocr' && (
+          <OcrView
+            t={t}
+            theme={currentTheme}
+            inventory={inventory}
+            setInventory={setInventory}
+            token={token}
+          />
+        )}
         {activeTab === 'profile' && (
           <ProfileView
             t={t}
@@ -615,10 +578,14 @@ export default function App() {
 
 /* ================= STANDALONE OCR VIEW ================= */
 
-function OcrView({ t, theme }) {
+function OcrView({ t, theme, inventory, setInventory, token }) {
   const [loading, setLoading] = useState(false);
+  const [merging, setMerging] = useState(false);
   const [error, setError] = useState(null);
+  const [mergeMsg, setMergeMsg] = useState(null);
   const [successData, setSuccessData] = useState(null);
+  const [rows, setRows] = useState([]);
+  const [showJson, setShowJson] = useState(false);
   const [imagePreview, setImagePreview] = useState(null);
 
   useEffect(() => {
@@ -626,6 +593,12 @@ function OcrView({ t, theme }) {
       if (imagePreview) URL.revokeObjectURL(imagePreview);
     };
   }, [imagePreview]);
+
+  const findMatchingInventoryItem = (name) => {
+    const target = String(name || '').trim().toLowerCase();
+    if (!target) return null;
+    return inventory.find((item) => String(item.name || '').trim().toLowerCase() === target) || null;
+  };
 
   const handleFileUpload = async (e) => {
     const file = Array.from(e.target.files || [])[0];
@@ -643,7 +616,9 @@ function OcrView({ t, theme }) {
 
     setLoading(true);
     setError(null);
+    setMergeMsg(null);
     setSuccessData(null);
+    setRows([]);
 
     try {
       const response = await fetch(`${OCR_API_URL}/api/ocr-bill`, {
@@ -655,6 +630,16 @@ function OcrView({ t, theme }) {
         throw new Error(result.detail || `OCR processing failed with status ${response.status}`);
       }
       setSuccessData(result);
+      const extracted = Array.isArray(result.extracted_items) ? result.extracted_items : [];
+      setRows(
+        extracted.map((item, idx) => ({
+          id: `ocr-${idx}-${Date.now()}`,
+          selected: true,
+          name: String(item.name || '').trim(),
+          quantity: Number(item.quantity ?? 1),
+          price: Number(item.price ?? 0)
+        }))
+      );
     } catch (err) {
       setError(err.message || 'Failed to connect to OCR service.');
     } finally {
@@ -662,15 +647,127 @@ function OcrView({ t, theme }) {
     }
   };
 
+  const toggleAll = (selected) => {
+    setRows((prev) => prev.map((r) => ({ ...r, selected })));
+  };
+
+  const updateRow = (id, field, value) => {
+    setRows((prev) => prev.map((r) => (r.id === id ? { ...r, [field]: value } : r)));
+  };
+
+  const handleMergeSelected = async () => {
+    if (merging) return;
+    setError(null);
+    setMergeMsg(null);
+
+    const selectedRows = rows.filter((r) => r.selected);
+    if (selectedRows.length === 0) {
+      setError('Select at least one receipt item to merge into inventory.');
+      return;
+    }
+
+    setMerging(true);
+    let mergedCount = 0;
+    let createdCount = 0;
+    const failedNames = [];
+    const nextInventory = [...inventory];
+
+    try {
+      for (const row of selectedRows) {
+        const cleanName = String(row.name || '').trim();
+        const addQty = Number(row.quantity);
+        const unitPrice = Number(row.price);
+
+        if (!cleanName || Number.isNaN(addQty) || addQty <= 0 || Number.isNaN(unitPrice) || unitPrice < 0) {
+          failedNames.push(cleanName || 'Unnamed item');
+          continue;
+        }
+
+        const existingIdx = nextInventory.findIndex(
+          (item) => String(item.name || '').trim().toLowerCase() === cleanName.toLowerCase()
+        );
+
+        if (existingIdx !== -1) {
+          const existingItem = nextInventory[existingIdx];
+          const itemId = existingItem._id || existingItem.id;
+          const newStock = Number(existingItem.stock || 0) + addQty;
+
+          const res = await fetch(`${AUTH_API_URL}/api/inventory/${itemId}`, {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`
+            },
+            body: JSON.stringify({ stock: newStock })
+          });
+
+          if (!res.ok) {
+            failedNames.push(cleanName);
+            continue;
+          }
+
+          const updated = await res.json();
+          nextInventory[existingIdx] = {
+            ...existingItem,
+            ...updated,
+            id: updated._id || updated.id || itemId,
+            stock: updated.stock ?? newStock
+          };
+          mergedCount += 1;
+        } else {
+          const res = await fetch(`${AUTH_API_URL}/api/inventory`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`
+            },
+            body: JSON.stringify({
+              name: cleanName,
+              price: unitPrice,
+              stock: addQty
+            })
+          });
+
+          if (!res.ok) {
+            failedNames.push(cleanName);
+            continue;
+          }
+
+          const created = await res.json();
+          nextInventory.push({ ...created, id: created._id || created.id });
+          createdCount += 1;
+        }
+      }
+
+      setInventory(nextInventory);
+      const remaining = rows.filter((r) => !r.selected || failedNames.includes(r.name.trim()));
+      setRows(remaining);
+
+      if (failedNames.length > 0) {
+        setError(`Could not merge: ${failedNames.join(', ')}`);
+      }
+      if (mergedCount > 0 || createdCount > 0) {
+        const parts = [];
+        if (mergedCount > 0) parts.push(`merged ${mergedCount} into existing inventory`);
+        if (createdCount > 0) parts.push(`added ${createdCount} new item(s) (no match found)`);
+        setMergeMsg(`Done: ${parts.join(', ')}.`);
+      }
+    } catch {
+      setError('Failed to merge receipt items into inventory.');
+    } finally {
+      setMerging(false);
+    }
+  };
+
   return (
-    <div style={{ ...styles.card, background: theme.cardBg, borderColor: theme.border, maxWidth: '800px', margin: '0 auto' }}>
+    <div style={{ ...styles.card, background: theme.cardBg, borderColor: theme.border, maxWidth: '960px', margin: '0 auto' }}>
       <h2 style={styles.cardTitle}>{t.ocrTab}</h2>
       <div style={{ background: theme.inputBg, border: `1px solid ${theme.border}`, padding: '24px', borderRadius: '10px', color: theme.text, textAlign: 'center' }}>
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '12px' }}>
           <FileText size={48} color="#6366f1" />
         </div>
         <h4 style={{ margin: '0 0 10px 0', fontSize: '18px' }}>{t.ocrTitle}</h4>
-        <p style={{ fontSize: '14px', opacity: 0.8, margin: '0 auto 24px auto', maxWidth: '400px' }}>
+        <p style={{ fontSize: '14px', opacity: 0.8, margin: '0 auto 24px auto', maxWidth: '460px' }}>
           {t.ocrDesc}
         </p>
 
@@ -687,25 +784,124 @@ function OcrView({ t, theme }) {
         </div>
       )}
 
+      {mergeMsg && (
+        <div style={{ background: 'rgba(16, 185, 129, 0.12)', border: '1px solid #10b981', color: '#10b981', padding: '15px', borderRadius: '8px', marginTop: '20px', fontWeight: '600' }}>
+          {mergeMsg}
+        </div>
+      )}
+
       {(successData || imagePreview) && (
-        <div style={{ marginTop: '30px', display: 'flex', gap: '20px', flexWrap: 'wrap' }}>
+        <div style={{ marginTop: '28px', display: 'flex', gap: '20px', flexWrap: 'wrap' }}>
           {imagePreview && (
-            <div style={{ flex: 1, minWidth: '300px' }}>
+            <div style={{ flex: '1 1 280px', maxWidth: '340px' }}>
               <h4 style={{ marginBottom: '10px' }}>Document Preview</h4>
               <img src={imagePreview} alt="Uploaded Document" style={{ width: '100%', borderRadius: '8px', border: `1px solid ${theme.border}` }} />
             </div>
           )}
 
           {successData && (
-            <div style={{ flex: 1, minWidth: '300px', background: theme.inputBg, padding: '20px', borderRadius: '8px', border: `1px solid ${theme.border}` }}>
-              <div style={{ fontSize: '16px', color: '#10b981', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 'bold', marginBottom: '15px' }}>
-                <CheckCircle2 size={20} />
-                {t.ocrSuccess}
+            <div style={{ flex: '2 1 420px', background: theme.inputBg, padding: '20px', borderRadius: '8px', border: `1px solid ${theme.border}` }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '14px' }}>
+                <div style={{ fontSize: '16px', color: '#10b981', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 'bold' }}>
+                  <CheckCircle2 size={20} />
+                  {t.ocrReviewTitle}
+                </div>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  <button type="button" onClick={() => toggleAll(true)} style={{ ...styles.themeToggleBtn, fontSize: '12px' }}>{t.ocrSelectAll}</button>
+                  <button type="button" onClick={() => toggleAll(false)} style={{ ...styles.themeToggleBtn, fontSize: '12px' }}>{t.ocrClearAll}</button>
+                  <button type="button" onClick={() => setShowJson((prev) => !prev)} style={{ ...styles.themeToggleBtn, fontSize: '12px' }}>
+                    {showJson ? t.ocrHideJson : t.ocrShowJson}
+                  </button>
+                </div>
               </div>
-              <h4 style={{ marginBottom: '10px' }}>Extracted Data (JSON):</h4>
-              <pre style={{ background: 'rgba(0,0,0,0.2)', padding: '15px', borderRadius: '6px', fontSize: '13px', overflowX: 'auto', color: theme.text }}>
-                {JSON.stringify(successData, null, 2)}
-              </pre>
+
+              {rows.length === 0 ? (
+                <p style={styles.subText}>No line items extracted from this receipt.</p>
+              ) : (
+                <>
+                  <div style={{ overflowX: 'auto' }}>
+                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+                      <thead>
+                        <tr style={{ borderBottom: `1px solid ${theme.border}`, textAlign: 'left' }}>
+                          <th style={{ padding: '8px 6px' }}>Use</th>
+                          <th style={{ padding: '8px 6px' }}>Item Name</th>
+                          <th style={{ padding: '8px 6px' }}>Qty to Add</th>
+                          <th style={{ padding: '8px 6px' }}>Price (₹)</th>
+                          <th style={{ padding: '8px 6px' }}>Inventory Match</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {rows.map((row) => {
+                          const match = findMatchingInventoryItem(row.name);
+                          return (
+                            <tr key={row.id} style={{ borderBottom: `1px solid ${theme.border}` }}>
+                              <td style={{ padding: '8px 6px' }}>
+                                <input
+                                  type="checkbox"
+                                  checked={row.selected}
+                                  onChange={(e) => updateRow(row.id, 'selected', e.target.checked)}
+                                />
+                              </td>
+                              <td style={{ padding: '8px 6px' }}>
+                                <input
+                                  type="text"
+                                  value={row.name}
+                                  onChange={(e) => updateRow(row.id, 'name', e.target.value)}
+                                  style={{ ...styles.input, padding: '6px 8px', background: theme.cardBg, color: theme.text, borderColor: theme.border }}
+                                />
+                              </td>
+                              <td style={{ padding: '8px 6px', width: '95px' }}>
+                                <input
+                                  type="number"
+                                  min="0.01"
+                                  step="any"
+                                  value={row.quantity}
+                                  onChange={(e) => updateRow(row.id, 'quantity', e.target.value)}
+                                  style={{ ...styles.input, padding: '6px 8px', background: theme.cardBg, color: theme.text, borderColor: theme.border }}
+                                />
+                              </td>
+                              <td style={{ padding: '8px 6px', width: '105px' }}>
+                                <input
+                                  type="number"
+                                  min="0"
+                                  step="any"
+                                  value={row.price}
+                                  onChange={(e) => updateRow(row.id, 'price', e.target.value)}
+                                  style={{ ...styles.input, padding: '6px 8px', background: theme.cardBg, color: theme.text, borderColor: theme.border }}
+                                />
+                              </td>
+                              <td style={{ padding: '8px 6px', fontSize: '12px' }}>
+                                {match ? (
+                                  <span style={{ color: '#10b981', fontWeight: '600' }}>
+                                    Merge (Stock: {match.stock} → {Number(match.stock) + Number(row.quantity || 0)})
+                                  </span>
+                                ) : (
+                                  <span style={{ color: '#f59e0b' }}>No match (adds new)</span>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={merging}
+                    onClick={handleMergeSelected}
+                    style={{ ...styles.submitBtn, marginTop: '16px', width: '100%' }}
+                  >
+                    {merging ? t.ocrMerging : t.ocrMergeBtn}
+                  </button>
+                </>
+              )}
+
+              {showJson && (
+                <pre style={{ background: 'rgba(0,0,0,0.2)', padding: '15px', borderRadius: '6px', fontSize: '12px', overflowX: 'auto', color: theme.text, marginTop: '16px' }}>
+                  {JSON.stringify(successData, null, 2)}
+                </pre>
+              )}
             </div>
           )}
         </div>
