@@ -383,7 +383,7 @@ app.post('/api/billing', authenticateToken, async (req, res) => {
 // --- KHATA / LEDGER ROUTES ---
 app.get('/api/khata', authenticateToken, async (req, res) => {
   try {
-    const khataList = await Khata.find({ userId: req.user.userId, status: 'UNPAID' });
+    const khataList = await Khata.find({ userId: req.user.userId, status: 'UNPAID' }).sort({ date: -1 });
     res.json(khataList);
   } catch (err) {
     res.status(500).json({ error: 'Failed to fetch Khata records' });
@@ -392,7 +392,7 @@ app.get('/api/khata', authenticateToken, async (req, res) => {
 
 app.get('/api/khata/paid', authenticateToken, async (req, res) => {
   try {
-    const paidList = await Khata.find({ userId: req.user.userId, status: 'PAID' });
+    const paidList = await Khata.find({ userId: req.user.userId, status: 'PAID' }).sort({ date: -1 });
     res.json(paidList);
   } catch (err) {
     res.status(500).json({ error: 'Failed to fetch paid Khata records' });

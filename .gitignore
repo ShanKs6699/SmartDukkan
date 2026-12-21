@@ -1,7 +1,9 @@
 gitignore
 
 .env
+.env.local
 backend/.env
+frontend/.env.local
 node_modules/
 __pycache__/
 *.zip

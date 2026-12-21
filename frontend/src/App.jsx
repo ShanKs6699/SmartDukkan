@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Landing from './Landing.jsx';
 import { Upload, FileText, CheckCircle2 } from 'lucide-react';
 
@@ -11,6 +11,62 @@ const OCR_API_URL =
   import.meta?.env?.VITE_OCR_URL ||
   process.env.REACT_APP_OCR_URL ||
   'http://localhost:8001';
+
+// ================= INLINE SVG LOGO =================
+const SmartDukaanLogo = ({ size = 38 }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 64 64"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    style={{ display: 'inline-block', verticalAlign: 'middle', flexShrink: 0 }}
+    aria-label="SmartDukaan logo"
+  >
+    <defs>
+      <linearGradient id="sdBlueGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stopColor="#2563eb" />
+        <stop offset="50%" stopColor="#3b82f6" />
+        <stop offset="100%" stopColor="#60a5fa" />
+      </linearGradient>
+      <linearGradient id="sdAccentGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+        <stop offset="0%" stopColor="#0284c7" />
+        <stop offset="100%" stopColor="#38bdf8" />
+      </linearGradient>
+    </defs>
+    <rect width="64" height="64" rx="16" fill="url(#sdBlueGrad)" />
+    <path
+      d="M16 25L21 15H43L48 25"
+      stroke="#ffffff"
+      strokeWidth="3.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M16 25C16 26.5 17.5 28 19.5 28C21.5 28 22.5 26.5 22.5 25C22.5 26.5 24 28 26 28C28 28 29 26.5 29 25C29 26.5 30.5 28 32.5 28C34.5 28 35.5 26.5 35.5 25C35.5 26.5 37 28 39 28C41 28 42 26.5 42 25C42 26.5 43.5 28 45.5 28C47.5 28 48 26.5 48 25"
+      fill="#ffffff"
+    />
+    <rect
+      x="19"
+      y="28"
+      width="26"
+      height="22"
+      rx="3"
+      fill="url(#sdAccentGrad)"
+      stroke="#ffffff"
+      strokeWidth="2.5"
+    />
+    <path
+      d="M26 35H38M26 35C26 35 28 39 32 39C36 39 38 41 38 43C38 45 35 46 32 46H26"
+      stroke="#ffffff"
+      strokeWidth="3"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <circle cx="28" cy="42" r="1.5" fill="#ffffff" />
+    <circle cx="36" cy="42" r="1.5" fill="#ffffff" />
+  </svg>
+);
 
 // ================= THEMES =================
 const themes = {
@@ -37,198 +93,198 @@ const themes = {
 // ================= TRANSLATIONS =================
 const translations = {
   en: {
-    title: "Merchant Portal",
-    ownerSub: "Owner: Admin",
-    reports: "Financial Reports",
-    billing: "Billing (POS)",
-    inventory: "Inventory (Stock)",
-    expenses: "Expense Tracker",
-    khata: "Khata / Credit",
-    ocrTab: "OCR Scanner",
-    profile: "Shop Profile",
-    light: "☀️ Light",
-    dark: "🌙 Dark",
-    logout: "Logout",
-    addProduct: "Add New Product",
-    productName: "Product Name *",
-    productNamePlaceholder: "e.g. Rice 5kg",
-    sellingPrice: "Selling Price (₹) *",
-    pricePlaceholder: "450",
-    initialStock: "Initial Stock Quantity *",
-    stockPlaceholder: "20",
-    saveItem: "Save Item",
-    itemAddedSuccess: "Item successfully added!",
-    stockManagement: "Inventory Stock Management",
-    tableProdName: "Product Name",
-    tablePrice: "Price",
-    tableStockInput: "Total Stock Input",
-    updateBtn: "Update",
-    noStock: "No stock available.",
-    lowStockWarning: "⚠️ Low Stock (< 5)",
-    searchLabel: "Live Autocomplete Search",
-    searchPlaceholder: "Type to search product name...",
-    noMatch: "No matching products found",
-    addBtn: "+ Add",
-    activeCart: "Active Cart Items",
-    noCart: "No items added yet.",
-    billSummary: "Bill Summary & GST",
-    subtotal: "Subtotal:",
-    gstRate: "GST Rate:",
-    gst0: "0% GST",
-    gst5: "5% GST (CGST 2.5% + SGST 2.5%)",
-    gst12: "12% GST (CGST 6% + SGST 6%)",
-    gst18: "18% GST (CGST 9% + SGST 9%)",
-    totalTax: "Total Tax (GST Amount):",
-    grandTotal: "Grand Total:",
-    customerName: "Customer Name",
-    customerNamePlaceholder: "John Doe",
-    customerPhone: "Customer Phone Number * (10 Digits)",
-    phonePlaceholder: "9876543210",
-    checkoutMode: "Checkout Mode",
-    cashMode: "Cash Payment",
-    upiMode: "UPI / Digital QR Payment",
-    khataMode: "Khata / Credit (Udhar)",
-    completeCheckout: "Complete Checkout",
-    checkoutSuccessKhata: "Checked out to Khata & Ledger successfully!",
-    checkoutSuccessCash: "Bill processed, stock deducted, & added to ledger!",
-    phoneError: "Phone number must be exactly 10 digits.",
-    cartError: "Please add items to the bill cart.",
-    digitalPaymentBox: "📱 Scan & Pay via UPI",
-    scanInstruction: "Scan this QR code using GPay, PhonePe, or Paytm to pay:",
-    ocrTitle: "Smart Document OCR",
-    ocrDesc: "Upload bills, invoices, or receipts to parse line items via the OCR service.",
-    ocrUploadBtn: "Upload Document",
-    ocrProcessing: "Processing Document...",
-    ocrSuccess: "Data extracted successfully!",
-    expenseTitle: "Expense Tracker",
-    descLabel: "Description *",
-    descPlaceholder: "e.g. Electricity Bill",
-    amountLabel: "Amount (₹) *",
-    amountPlaceholder: "1500",
-    categoryLabel: "Category",
-    catUtilities: "Utilities",
-    catSupply: "Supplies",
-    catMisc: "Miscellaneous",
-    addExpenseBtn: "Add Expense",
-    recentExpenses: "Recent Expenses",
-    totalExpenses: "Total Expenses",
-    noExpenses: "No expenses recorded yet.",
-    expenseSuccess: "Expense added successfully!",
-    khataTitle: "Customer Khata / Credit Ledger",
-    noKhata: "No active credit dues.",
-    markPaid: "Mark as Paid",
-    ledgerMetrics: "Financial Reports & Ledger Metrics",
-    totalRevenue: "Total Revenue (Cash + UPI)",
-    netBalance: "Net Balance (Revenue - Expenses)",
-    totalInventoryCost: "Total Stock Value",
-    recentLedger: "Recent Transactions Ledger",
-    noTransactions: "No transactions recorded yet.",
-    profileTitle: "Shop Profile Settings",
-    shopNameLabel: "Shop Name *",
-    ownerNameLabel: "Owner Name *",
-    phoneNumLabelProfile: "Phone Number * (10 Digits)",
-    addressLabel: "Shop Address *",
-    gstinLabel: "GSTIN *",
-    saveProfile: "Save Profile Changes",
-    addressGstinRequired: "Address and GSTIN are required fields.",
-    profileSuccess: "Profile updated successfully!"
+    title: 'Merchant Portal',
+    ownerSub: 'Owner: Admin',
+    reports: 'Financial Reports',
+    billing: 'Billing (POS)',
+    inventory: 'Inventory (Stock)',
+    expenses: 'Expense Tracker',
+    khata: 'Khata / Credit',
+    ocrTab: 'OCR Scanner',
+    profile: 'Shop Profile',
+    light: '☀️ Light',
+    dark: '🌙 Dark',
+    logout: 'Logout',
+    addProduct: 'Add New Product',
+    productName: 'Product Name *',
+    productNamePlaceholder: 'e.g. Rice 5kg',
+    sellingPrice: 'Selling Price (₹) *',
+    pricePlaceholder: '450',
+    initialStock: 'Initial Stock Quantity *',
+    stockPlaceholder: '20',
+    saveItem: 'Save Item',
+    itemAddedSuccess: 'Item successfully added!',
+    stockManagement: 'Inventory Stock Management',
+    tableProdName: 'Product Name',
+    tablePrice: 'Price',
+    tableStockInput: 'Total Stock Input',
+    updateBtn: 'Update',
+    noStock: 'No stock available.',
+    lowStockWarning: '⚠️ Low Stock (< 5)',
+    searchLabel: 'Live Autocomplete Search',
+    searchPlaceholder: 'Type to search product name...',
+    noMatch: 'No matching products found',
+    addBtn: '+ Add',
+    activeCart: 'Active Cart Items',
+    noCart: 'No items added yet.',
+    billSummary: 'Bill Summary & GST',
+    subtotal: 'Subtotal:',
+    gstRate: 'GST Rate:',
+    gst0: '0% GST',
+    gst5: '5% GST (CGST 2.5% + SGST 2.5%)',
+    gst12: '12% GST (CGST 6% + SGST 6%)',
+    gst18: '18% GST (CGST 9% + SGST 9%)',
+    totalTax: 'Total Tax (GST Amount):',
+    grandTotal: 'Grand Total:',
+    customerName: 'Customer Name',
+    customerNamePlaceholder: 'John Doe',
+    customerPhone: 'Customer Phone Number * (10 Digits)',
+    phonePlaceholder: '9876543210',
+    checkoutMode: 'Checkout Mode',
+    cashMode: 'Cash Payment',
+    upiMode: 'UPI / Digital QR Payment',
+    khataMode: 'Khata / Credit (Udhar)',
+    completeCheckout: 'Complete Checkout',
+    checkoutSuccessKhata: 'Checked out to Khata successfully! Revenue & ledger update after payment.',
+    checkoutSuccessCash: 'Bill processed, stock deducted, & added to ledger!',
+    phoneError: 'Phone number must be exactly 10 digits.',
+    cartError: 'Please add items to the bill cart.',
+    digitalPaymentBox: '📱 Scan & Pay via UPI',
+    scanInstruction: 'Scan this QR code using GPay, PhonePe, or Paytm to pay:',
+    ocrTitle: 'Smart Document OCR',
+    ocrDesc: 'Upload bills, invoices, or receipts to parse line items via the OCR service.',
+    ocrUploadBtn: 'Upload Document',
+    ocrProcessing: 'Processing Document...',
+    ocrSuccess: 'Data extracted successfully!',
+    expenseTitle: 'Expense Tracker',
+    descLabel: 'Description *',
+    descPlaceholder: 'e.g. Electricity Bill',
+    amountLabel: 'Amount (₹) *',
+    amountPlaceholder: '1500',
+    categoryLabel: 'Category',
+    catUtilities: 'Utilities',
+    catSupply: 'Supplies',
+    catMisc: 'Miscellaneous',
+    addExpenseBtn: 'Add Expense',
+    recentExpenses: 'Recent Expenses',
+    totalExpenses: 'Total Expenses',
+    noExpenses: 'No expenses recorded yet.',
+    expenseSuccess: 'Expense added successfully!',
+    khataTitle: 'Customer Khata / Credit Ledger',
+    noKhata: 'No active credit dues.',
+    markPaid: 'Mark as Paid',
+    ledgerMetrics: 'Financial Reports & Ledger Metrics',
+    totalRevenue: 'Total Revenue (Cash + UPI + Paid Khata)',
+    netBalance: 'Net Balance (Revenue - Expenses)',
+    totalInventoryCost: 'Total Stock Value',
+    recentLedger: 'Recent Transactions Ledger',
+    noTransactions: 'No transactions recorded yet.',
+    profileTitle: 'Shop Profile Settings',
+    shopNameLabel: 'Shop Name *',
+    ownerNameLabel: 'Owner Name *',
+    phoneNumLabelProfile: 'Phone Number * (10 Digits)',
+    addressLabel: 'Shop Address *',
+    gstinLabel: 'GSTIN *',
+    saveProfile: 'Save Profile Changes',
+    addressGstinRequired: 'Address and GSTIN are required fields.',
+    profileSuccess: 'Profile updated successfully!'
   },
   hi: {
-    title: "व्यापारी पोर्टल",
-    ownerSub: "मालिक: एडमिन",
-    reports: "वित्तीय रिपोर्ट",
-    billing: "बिलिंग (POS)",
-    inventory: "इन्वेंट्री (स्टॉक)",
-    expenses: "खर्च ट्रैकर",
-    khata: "खाता / उधार",
-    ocrTab: "ओसीआर स्कैनर",
-    profile: "दुकान प्रोफ़ाइल",
-    light: "☀️ लाइट",
-    dark: "🌙 डार्क",
-    logout: "लॉग आउट",
-    addProduct: "नया उत्पाद जोड़ें",
-    productName: "उत्पाद का नाम *",
-    productNamePlaceholder: "उदा. चावल 5kg",
-    sellingPrice: "बिक्री मूल्य (₹) *",
-    pricePlaceholder: "450",
-    initialStock: "प्रारंभिक स्टॉक मात्रा *",
-    stockPlaceholder: "20",
-    saveItem: "आइटम सहेजें",
-    itemAddedSuccess: "उत्पाद सफलतापूर्वक जोड़ा गया!",
-    stockManagement: "इन्वेंट्री स्टॉक प्रबंधन",
-    tableProdName: "उत्पाद का नाम",
-    tablePrice: "मूल्य",
-    tableStockInput: "कुल स्टॉक इनपुट",
-    updateBtn: "अपडेट करें",
-    noStock: "कोई स्टॉक उपलब्ध नहीं है।",
-    lowStockWarning: "⚠️ कम स्टॉक (< 5)",
-    searchLabel: "लाइव ऑटो कम्प्लीट खोज",
-    searchPlaceholder: "उत्पाद का नाम खोजें...",
-    noMatch: "कोई मेल खाता उत्पाद नहीं मिला",
-    addBtn: "+ जोड़ें",
-    activeCart: "सक्रिय कार्ट आइटम",
-    noCart: "अभी तक कोई आइटम नहीं जोड़ा गया है।",
-    billSummary: "बिल सारांश और जीएसटी",
-    subtotal: "उप-योग:",
-    gstRate: "जीएसटी दर:",
-    gst0: "0% जीएसटी",
-    gst5: "5% जीएसटी",
-    gst12: "12% जीएसटी",
-    gst18: "18% जीएसटी",
-    totalTax: "कुल कर (जीएसटी राशि):",
-    grandTotal: "कुल योग:",
-    customerName: "ग्राहक का नाम",
-    customerNamePlaceholder: "राहुल कुमार",
-    customerPhone: "ग्राहक का फोन नंबर * (10 अंक)",
-    phonePlaceholder: "9876543210",
-    checkoutMode: "चेकआउट मोड",
-    cashMode: "नकद भुगतान",
-    upiMode: "UPI / डिजिटल QR भुगतान",
-    khataMode: "खाता / उधार",
-    completeCheckout: "चेकआउट पूरा करें",
-    checkoutSuccessKhata: "खाता में सफलतापूर्वक चेकआउट हो गया!",
-    checkoutSuccessCash: "बिल प्रोसेस हो गया और बहीखाता में जुड़ गया!",
-    phoneError: "फोन नंबर ठीक 10 अंकों का होना चाहिए।",
-    cartError: "कृपया बिल कार्ट में आइटम जोड़ें।",
-    digitalPaymentBox: "📱 UPI से स्कैन और भुगतान करें",
-    scanInstruction: "भुगतान करने के लिए GPay, PhonePe या Paytm से इस QR को स्कैन करें:",
-    ocrTitle: "स्मार्ट दस्तावेज़ ओसीआर",
-    ocrDesc: "बिल या इनवॉइस अपलोड करके डेटा निकालें।",
-    ocrUploadBtn: "दस्तावेज़ अपलोड करें",
-    ocrProcessing: "दस्तावेज़ प्रोसेस हो रहा है...",
-    ocrSuccess: "डेटा सफलतापूर्वक निकाला गया!",
-    expenseTitle: "खर्च ट्रैकर",
-    descLabel: "विवरण *",
-    descPlaceholder: "उदा. बिजली का बिल",
-    amountLabel: "राशि (₹) *",
-    amountPlaceholder: "1500",
-    categoryLabel: "श्रेणी",
-    catUtilities: "यूटिलिटीज़",
-    catSupply: "आपूर्ति",
-    catMisc: "विविध",
-    addExpenseBtn: "खर्च जोड़ें",
-    recentExpenses: "हाल के खर्चे",
-    totalExpenses: "कुल खर्चे",
-    noExpenses: "अभी तक कोई खर्च दर्ज नहीं किया गया है।",
-    expenseSuccess: "खर्च सफलतापूर्वक जोड़ा गया!",
-    khataTitle: "ग्राहक खाता / उधार बही",
-    noKhata: "कोई सक्रिय उधार बकाया नहीं है।",
-    markPaid: "भुगतान हो गया चिह्नित करें",
-    ledgerMetrics: "वित्तीय रिपोर्ट और बहीखाता मेट्रिक्स",
-    totalRevenue: "कुल आय (नकद + UPI)",
-    netBalance: "शुद्ध शेष (आय - खर्चे)",
-    totalInventoryCost: "कुल स्टॉक मूल्य",
-    recentLedger: "हाल के लेन-देन का बहीखाता",
-    noTransactions: "अभी तक कोई लेन-देन दर्ज नहीं किया गया है।",
-    profileTitle: "दुकान प्रोफ़ाइल सेटिंग्स",
-    shopNameLabel: "दुकान का नाम *",
-    ownerNameLabel: "मालिक का नाम *",
-    phoneNumLabelProfile: "फ़ोन नंबर * (10 अंक)",
-    addressLabel: "दुकान का पता *",
-    gstinLabel: "जीएसटी आईएन (GSTIN) *",
-    saveProfile: "प्रोफ़ाइल परिवर्तन सहेजें",
-    addressGstinRequired: "पता और जीएसटी (GSTIN) आवश्यक क्षेत्र हैं।",
-    profileSuccess: "प्रोफ़ाइल सफलतापूर्वक अपडेट हो गई!"
+    title: 'व्यापारी पोर्टल',
+    ownerSub: 'मालिक: एडमिन',
+    reports: 'वित्तीय रिपोर्ट',
+    billing: 'बिलिंग (POS)',
+    inventory: 'इन्वेंट्री (स्टॉक)',
+    expenses: 'खर्च ट्रैकर',
+    khata: 'खाता / उधार',
+    ocrTab: 'ओसीआर स्कैनर',
+    profile: 'दुकान प्रोफ़ाइल',
+    light: '☀️ लाइट',
+    dark: '🌙 डार्क',
+    logout: 'लॉग आउट',
+    addProduct: 'नया उत्पाद जोड़ें',
+    productName: 'उत्पाद का नाम *',
+    productNamePlaceholder: 'उदा. चावल 5kg',
+    sellingPrice: 'बिक्री मूल्य (₹) *',
+    pricePlaceholder: '450',
+    initialStock: 'प्रारंभिक स्टॉक मात्रा *',
+    stockPlaceholder: '20',
+    saveItem: 'आइटम सहेजें',
+    itemAddedSuccess: 'उत्पाद सफलतापूर्वक जोड़ा गया!',
+    stockManagement: 'इन्वेंट्री स्टॉक प्रबंधन',
+    tableProdName: 'उत्पाद का नाम',
+    tablePrice: 'मूल्य',
+    tableStockInput: 'कुल स्टॉक इनपुट',
+    updateBtn: 'अपडेट करें',
+    noStock: 'कोई स्टॉक उपलब्ध नहीं है।',
+    lowStockWarning: '⚠️ कम स्टॉक (< 5)',
+    searchLabel: 'लाइव ऑटो कम्प्लीट खोज',
+    searchPlaceholder: 'उत्पाद का नाम खोजें...',
+    noMatch: 'कोई मेल खाता उत्पाद नहीं मिला',
+    addBtn: '+ जोड़ें',
+    activeCart: 'सक्रिय कार्ट आइटम',
+    noCart: 'अभी तक कोई आइटम नहीं जोड़ा गया है।',
+    billSummary: 'बिल सारांश और जीएसटी',
+    subtotal: 'उप-योग:',
+    gstRate: 'जीएसटी दर:',
+    gst0: '0% जीएसटी',
+    gst5: '5% जीएसटी',
+    gst12: '12% जीएसटी',
+    gst18: '18% जीएसटी',
+    totalTax: 'कुल कर (जीएसटी राशि):',
+    grandTotal: 'कुल योग:',
+    customerName: 'ग्राहक का नाम',
+    customerNamePlaceholder: 'राहुल कुमार',
+    customerPhone: 'ग्राहक का फोन नंबर * (10 अंक)',
+    phonePlaceholder: '9876543210',
+    checkoutMode: 'चेकआउट मोड',
+    cashMode: 'नकद भुगतान',
+    upiMode: 'UPI / डिजिटल QR भुगतान',
+    khataMode: 'खाता / उधार',
+    completeCheckout: 'चेकआउट पूरा करें',
+    checkoutSuccessKhata: 'खाता में दर्ज हो गया! भुगतान के बाद आय और बहीखाता में दिखेगा।',
+    checkoutSuccessCash: 'बिल प्रोसेस हो गया और बहीखाता में जुड़ गया!',
+    phoneError: 'फोन नंबर ठीक 10 अंकों का होना चाहिए।',
+    cartError: 'कृपया बिल कार्ट में आइटम जोड़ें।',
+    digitalPaymentBox: '📱 UPI से स्कैन और भुगतान करें',
+    scanInstruction: 'भुगतान करने के लिए GPay, PhonePe या Paytm से इस QR को स्कैन करें:',
+    ocrTitle: 'स्मार्ट दस्तावेज़ ओसीआर',
+    ocrDesc: 'बिल या इनवॉइस अपलोड करके डेटा निकालें।',
+    ocrUploadBtn: 'दस्तावेज़ अपलोड करें',
+    ocrProcessing: 'दस्तावेज़ प्रोसेस हो रहा है...',
+    ocrSuccess: 'डेटा सफलतापूर्वक निकाला गया!',
+    expenseTitle: 'खर्च ट्रैकर',
+    descLabel: 'विवरण *',
+    descPlaceholder: 'उदा. बिजली का बिल',
+    amountLabel: 'राशि (₹) *',
+    amountPlaceholder: '1500',
+    categoryLabel: 'श्रेणी',
+    catUtilities: 'यूटिलिटीज़',
+    catSupply: 'आपूर्ति',
+    catMisc: 'विविध',
+    addExpenseBtn: 'खर्च जोड़ें',
+    recentExpenses: 'हाल के खर्चे',
+    totalExpenses: 'कुल खर्चे',
+    noExpenses: 'अभी तक कोई खर्च दर्ज नहीं किया गया है।',
+    expenseSuccess: 'खर्च सफलतापूर्वक जोड़ा गया!',
+    khataTitle: 'ग्राहक खाता / उधार बही',
+    noKhata: 'कोई सक्रिय उधार बकाया नहीं है।',
+    markPaid: 'भुगतान हो गया चिह्नित करें',
+    ledgerMetrics: 'वित्तीय रिपोर्ट और बहीखाता मेट्रिक्स',
+    totalRevenue: 'कुल आय (नकद + UPI + भुगतान खाता)',
+    netBalance: 'शुद्ध शेष (आय - खर्चे)',
+    totalInventoryCost: 'कुल स्टॉक मूल्य',
+    recentLedger: 'हाल के लेन-देन का बहीखाता',
+    noTransactions: 'अभी तक कोई लेन-देन दर्ज नहीं किया गया है।',
+    profileTitle: 'दुकान प्रोफ़ाइल सेटिंग्स',
+    shopNameLabel: 'दुकान का नाम *',
+    ownerNameLabel: 'मालिक का नाम *',
+    phoneNumLabelProfile: 'फ़ोन नंबर * (10 अंक)',
+    addressLabel: 'दुकान का पता *',
+    gstinLabel: 'जीएसटी आईएन (GSTIN) *',
+    saveProfile: 'प्रोफ़ाइल परिवर्तन सहेजें',
+    addressGstinRequired: 'पता और जीएसटी (GSTIN) आवश्यक क्षेत्र हैं।',
+    profileSuccess: 'प्रोफ़ाइल सफलतापूर्वक अपडेट हो गई!'
   }
 };
 
@@ -271,7 +327,7 @@ export default function App() {
   const currentTheme = themes[theme];
   const t = translations[lang];
 
-  const handleLogout = () => {
+  const handleLogout = useCallback(() => {
     localStorage.removeItem('token');
     localStorage.removeItem('smartdukaan_profile');
     setToken(null);
@@ -281,9 +337,10 @@ export default function App() {
     setKhataList([]);
     setReport({ totalRevenue: 0.0 });
     setCurrentView('landing');
-  };
+  }, []);
 
-  const refreshKhata = async (authTok) => {
+  const refreshKhata = useCallback(async (authTok = token) => {
+    if (!authTok) return;
     const res = await fetch(`${AUTH_API_URL}/api/khata`, {
       headers: { Authorization: `Bearer ${authTok}` }
     });
@@ -297,7 +354,60 @@ export default function App() {
         }))
       );
     }
-  };
+  }, [token]);
+
+  const refreshLedger = useCallback(async (authTok = token) => {
+    if (!authTok) return;
+    const headers = { Authorization: `Bearer ${authTok}` };
+    const [txRes, paidKhataRes] = await Promise.all([
+      fetch(`${AUTH_API_URL}/api/transactions`, { headers }),
+      fetch(`${AUTH_API_URL}/api/khata/paid`, { headers })
+    ]);
+
+    let cashUpiSum = 0;
+    let paidKhataSum = 0;
+    const ledgerRows = [];
+
+    if (txRes.ok) {
+      const txData = await txRes.json();
+      for (const tx of txData) {
+        const amt = Number(tx.totalAmount ?? 0);
+        if (tx.paymentMethod === 'CASH' || tx.paymentMethod === 'UPI') {
+          cashUpiSum += amt;
+          ledgerRows.push({
+            id: tx._id || tx.id,
+            store: `${tx.items?.length || 0} Item(s) Order`,
+            phoneNumber: 'Saved Record',
+            date: tx.date,
+            type: tx.paymentMethod,
+            displayAmount: `+₹${amt.toFixed(2)}`,
+            numericAmount: amt
+          });
+        }
+      }
+    }
+
+    if (paidKhataRes.ok) {
+      const paidData = await paidKhataRes.json();
+      for (const k of paidData) {
+        const amt = Number(k.dueAmount ?? k.amount ?? 0);
+        paidKhataSum += amt;
+        ledgerRows.push({
+          id: `khata-paid-${k._id || k.id}`,
+          store: `${k.customerName} (Khata Settled)`,
+          phoneNumber: k.phone || 'Saved Record',
+          date: k.date,
+          type: 'KHATA',
+          displayAmount: `+₹${amt.toFixed(2)}`,
+          numericAmount: amt
+        });
+      }
+    }
+
+    ledgerRows.sort((a, b) => new Date(b.date) - new Date(a.date));
+    setTransactions(ledgerRows);
+    setReport({ totalRevenue: cashUpiSum + paidKhataSum });
+  }, [token]);
 
   useEffect(() => {
     if (!token) return;
@@ -306,11 +416,10 @@ export default function App() {
     const loadDashboardData = async () => {
       try {
         const headers = { Authorization: `Bearer ${token}` };
-        const [invRes, khataRes, expRes, txRes, profRes] = await Promise.all([
+        const [invRes, khataRes, expRes, profRes] = await Promise.all([
           fetch(`${AUTH_API_URL}/api/inventory`, { headers }),
           fetch(`${AUTH_API_URL}/api/khata`, { headers }),
           fetch(`${AUTH_API_URL}/api/expenses`, { headers }),
-          fetch(`${AUTH_API_URL}/api/transactions`, { headers }),
           fetch(`${AUTH_API_URL}/api/profile`, { headers })
         ]);
 
@@ -345,27 +454,7 @@ export default function App() {
           setExpenses(expData.map((exp) => ({ ...exp, id: exp._id || exp.id })));
         }
 
-        if (txRes.ok) {
-          const txData = await txRes.json();
-          let revSum = 0;
-          const mappedTx = txData.map((tx) => {
-            const amt = Number(tx.totalAmount ?? 0);
-            if (tx.paymentMethod === 'CASH' || tx.paymentMethod === 'UPI') {
-              revSum += amt;
-            }
-            return {
-              id: tx._id || tx.id,
-              store: `${tx.items?.length || 0} Item(s) Order`,
-              phoneNumber: 'Saved Record',
-              date: tx.date,
-              type: tx.paymentMethod,
-              displayAmount: `+₹${amt.toFixed(2)}`,
-              numericAmount: amt
-            };
-          });
-          setTransactions(mappedTx);
-          setReport({ totalRevenue: revSum });
-        }
+        await refreshLedger(token);
 
         if (profRes.ok) {
           const profData = await profRes.json();
@@ -381,7 +470,7 @@ export default function App() {
     };
 
     loadDashboardData();
-  }, [token]);
+  }, [token, refreshLedger, handleLogout]);
 
   const totalExpensesSum = expenses.reduce((sum, exp) => sum + Number(exp.amount || 0), 0);
   const netBalanceVal = report.totalRevenue - totalExpensesSum;
@@ -433,9 +522,12 @@ export default function App() {
           <button onClick={() => setLang((prev) => (prev === 'en' ? 'hi' : 'en'))} style={styles.hindiBtn}>
             {lang === 'en' ? '🇮🇳 हिंदी (Hindi)' : '🇬🇧 English'}
           </button>
-          <div>
-            <h1 style={styles.dashboardTitle}>{profile.shopName} ({t.title})</h1>
-            <p style={styles.dashboardSub}>{t.ownerSub}: {profile.ownerName} | Ph: {profile.phone}</p>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <SmartDukaanLogo size={38} />
+            <div>
+              <h1 style={styles.dashboardTitle}>{profile.shopName} ({t.title})</h1>
+              <p style={styles.dashboardSub}>{t.ownerSub}: {profile.ownerName} | Ph: {profile.phone}</p>
+            </div>
           </div>
         </div>
 
@@ -485,8 +577,7 @@ export default function App() {
             theme={currentTheme}
             inventory={inventory}
             setInventory={setInventory}
-            setTransactions={setTransactions}
-            setReport={setReport}
+            refreshLedger={() => refreshLedger(token)}
             refreshKhata={() => refreshKhata(token)}
             token={token}
           />
@@ -495,7 +586,14 @@ export default function App() {
           <ExpensesView t={t} theme={currentTheme} expenses={expenses} setExpenses={setExpenses} token={token} />
         )}
         {activeTab === 'khata' && (
-          <KhataView t={t} theme={currentTheme} khataList={khataList} setKhataList={setKhataList} token={token} />
+          <KhataView
+            t={t}
+            theme={currentTheme}
+            khataList={khataList}
+            setKhataList={setKhataList}
+            refreshLedger={() => refreshLedger(token)}
+            token={token}
+          />
         )}
         {activeTab === 'ocr' && <OcrView t={t} theme={currentTheme} />}
         {activeTab === 'profile' && (
@@ -530,7 +628,7 @@ function OcrView({ t, theme }) {
   }, [imagePreview]);
 
   const handleFileUpload = async (e) => {
-    const file = e.target.files?.[0];
+    const file = Array.from(e.target.files || [])[0];
     if (!file) return;
 
     if (imagePreview) URL.revokeObjectURL(imagePreview);
@@ -543,9 +641,6 @@ function OcrView({ t, theme }) {
     const formData = new FormData();
     formData.append('file', file);
 
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 60000);
-
     setLoading(true);
     setError(null);
     setSuccessData(null);
@@ -553,8 +648,7 @@ function OcrView({ t, theme }) {
     try {
       const response = await fetch(`${OCR_API_URL}/api/ocr-bill`, {
         method: 'POST',
-        body: formData,
-        signal: controller.signal
+        body: formData
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) {
@@ -562,13 +656,8 @@ function OcrView({ t, theme }) {
       }
       setSuccessData(result);
     } catch (err) {
-      if (err?.name === 'AbortError') {
-        setError('OCR timed out after 60s. Render may be waking up or Gemini is busy—try again.');
-      } else {
-        setError(err?.message || 'Failed to connect to OCR service.');
-      }
+      setError(err.message || 'Failed to connect to OCR service.');
     } finally {
-      clearTimeout(timeoutId);
       setLoading(false);
     }
   };
@@ -825,7 +914,7 @@ function InventoryView({ t, theme, inventory, setInventory, token }) {
 
   const handleStockUpdate = async (id, updatedStockVal) => {
     const parsedStock = parseInt(updatedStockVal, 10);
-    if (isNaN(parsedStock) || parsedStock < 0) return;
+    if (Number.isNaN(parsedStock) || parsedStock < 0) return;
     try {
       const res = await fetch(`${AUTH_API_URL}/api/inventory/${id}`, {
         method: 'PUT',
@@ -915,7 +1004,15 @@ function InventoryView({ t, theme, inventory, setInventory, token }) {
   );
 }
 
-function BillingView({ t, theme, inventory, setInventory, setTransactions, setReport, refreshKhata, token }) {
+function BillingView({
+  t,
+  theme,
+  inventory,
+  setInventory,
+  refreshLedger,
+  refreshKhata,
+  token
+}) {
   const [searchTerm, setSearchTerm] = useState('');
   const [qtyDrafts, setQtyDrafts] = useState({});
   const [cart, setCart] = useState([]);
@@ -932,7 +1029,7 @@ function BillingView({ t, theme, inventory, setInventory, setTransactions, setRe
 
   const addToCart = (product, addQty = 1) => {
     const qtyToAdd = parseInt(addQty, 10);
-    if (isNaN(qtyToAdd) || qtyToAdd <= 0) return;
+    if (Number.isNaN(qtyToAdd) || qtyToAdd <= 0) return;
 
     setCart((prev) => {
       const existing = prev.find((item) => item.id === product.id);
@@ -954,7 +1051,7 @@ function BillingView({ t, theme, inventory, setInventory, setTransactions, setRe
 
   const updateCartItemQuantity = (id, newQty) => {
     const qty = parseInt(newQty, 10);
-    if (isNaN(qty) || qty <= 0) {
+    if (Number.isNaN(qty) || qty <= 0) {
       removeFromCart(id);
       return;
     }
@@ -1008,8 +1105,6 @@ function BillingView({ t, theme, inventory, setInventory, setTransactions, setRe
         return;
       }
 
-      const billedAmount = Number(data.transaction?.totalAmount ?? subtotal);
-
       setInventory((prevInv) =>
         prevInv.map((prod) => {
           const cartItemMatch = cart.find((c) => c.id === prod.id);
@@ -1017,19 +1112,8 @@ function BillingView({ t, theme, inventory, setInventory, setTransactions, setRe
         })
       );
 
-      const newTx = {
-        id: data.transaction?._id || 'TX-' + Math.floor(1000 + Math.random() * 9000),
-        store: customerName ? `${customerName}'s Order` : 'Walk-in Customer',
-        phoneNumber,
-        date: new Date(),
-        type: paymentMethod,
-        displayAmount: `+₹${billedAmount.toFixed(2)}`,
-        numericAmount: billedAmount
-      };
-      setTransactions((prev) => [newTx, ...prev]);
-
       if (paymentMethod === 'CASH' || paymentMethod === 'UPI') {
-        setReport((prev) => ({ totalRevenue: prev.totalRevenue + billedAmount }));
+        await refreshLedger();
         setMsg({ text: t.checkoutSuccessCash, type: 'success' });
       } else {
         await refreshKhata();
@@ -1185,7 +1269,7 @@ function ExpensesView({ t, theme, expenses, setExpenses, token }) {
     if (submitting) return;
     setMsg({ text: '', type: '' });
     const parsedAmt = parseFloat(amount);
-    if (isNaN(parsedAmt) || parsedAmt <= 0) {
+    if (Number.isNaN(parsedAmt) || parsedAmt <= 0) {
       setMsg({ text: 'Amount must be greater than 0.', type: 'error' });
       return;
     }
@@ -1280,8 +1364,13 @@ function ExpensesView({ t, theme, expenses, setExpenses, token }) {
   );
 }
 
-function KhataView({ t, theme, khataList, setKhataList, token }) {
-  const markAsPaid = async (id) => {
+function KhataView({ t, theme, khataList, setKhataList, refreshLedger, token }) {
+  const [payingId, setPayingId] = useState(null);
+
+  const markAsPaid = async (khataItem) => {
+    const id = khataItem._id;
+    if (payingId === id) return;
+    setPayingId(id);
     try {
       const res = await fetch(`${AUTH_API_URL}/api/khata/pay/${id}`, {
         method: 'POST',
@@ -1289,9 +1378,12 @@ function KhataView({ t, theme, khataList, setKhataList, token }) {
       });
       if (res.ok) {
         setKhataList((prev) => prev.filter((k) => k._id !== id));
+        await refreshLedger();
       }
     } catch {
       // Ignore transient error
+    } finally {
+      setPayingId(null);
     }
   };
 
@@ -1307,7 +1399,14 @@ function KhataView({ t, theme, khataList, setKhataList, token }) {
               <strong>{k.customerName}</strong> ({k.phoneNumber})
               <div style={{ color: '#ef4444', fontWeight: 'bold', fontSize: '13px' }}>Due: ₹{Number(k.amount).toFixed(2)}</div>
             </div>
-            <button type="button" onClick={() => markAsPaid(k._id)} style={{ background: '#10b981', color: '#fff', border: 'none', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold' }}>{t.markPaid}</button>
+            <button
+              type="button"
+              disabled={payingId === k._id}
+              onClick={() => markAsPaid(k)}
+              style={{ background: '#10b981', color: '#fff', border: 'none', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold' }}
+            >
+              {payingId === k._id ? 'Updating...' : t.markPaid}
+            </button>
           </div>
         ))
       )}

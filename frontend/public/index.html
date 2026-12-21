@@ -4,13 +4,17 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>SmartDukaan</title>
-    
+    <link rel="icon" type="image/svg+xml" href="%PUBLIC_URL%/favicon.svg" />
+
     <!-- Global Style Reset to remove white borders and set dark theme background -->
     <style>
-      * {
+      *,
+      *::before,
+      *::after {
         box-sizing: border-box;
       }
-      body, html {
+      body,
+      html {
         margin: 0;
         padding: 0;
         background-color: #070b14;
@@ -19,13 +23,8 @@
         overflow-x: hidden;
       }
     </style>
-    
-    <!-- Include Tesseract.js CDN here -->
-    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   </head>
   <body>
     <div id="root"></div>
-    <!-- React Entry Point -->
-    <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
