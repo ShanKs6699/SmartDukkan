@@ -1,3 +1,4 @@
+import asyncio
 import io
 import json
 import os
@@ -19,6 +20,9 @@ ALLOWED_IMAGE_TYPES = {
     "image/png",
     "image/webp",
 }
+DEFAULT_OCR_MODEL = "gemini-2.5-flash"
+GEMINI_TIMEOUT_MS = int(os.getenv("GEMINI_TIMEOUT_MS", "45000"))
+MAX_TRANSIENT_RETRIES = int(os.getenv("GEMINI_MAX_RETRIES", "2"))
 
 app.add_middleware(
     CORSMiddleware,
@@ -52,6 +56,23 @@ def normalize_items(raw_items: list) -> list[dict]:
     return normalized
 
 
+def _is_transient_gemini_error(exc: Exception) -> bool:
+    msg = str(exc).upper()
+    return any(token in msg for token in ("503", "UNAVAILABLE", "429", "RESOURCE_EXHAUSTED", "DEADLINE_EXCEEDED"))
+
+
+def _build_genai_client(api_key: str):
+    from google import genai
+
+    try:
+        from google.genai import types
+
+        http_options = types.HttpOptions(timeout=GEMINI_TIMEOUT_MS)
+        return genai.Client(api_key=api_key.strip(), http_options=http_options)
+    except Exception:
+        return genai.Client(api_key=api_key.strip())
+
+
 @app.get("/")
 def home():
     return {"status": "SmartDukaan OCR Microservice Running"}
@@ -69,6 +90,11 @@ async def parse_bill_ocr(file: UploadFile = File(...)):
             status_code=500,
             detail="GEMINI_API_KEY is not configured in the environment.",
         )
+
+    ocr_model = (
+        os.getenv("GEMINI_OCR_MODEL", DEFAULT_OCR_MODEL).strip()
+        or DEFAULT_OCR_MODEL
+    )
 
     if file.content_type and file.content_type.lower() not in ALLOWED_IMAGE_TYPES:
         raise HTTPException(
@@ -93,21 +119,34 @@ async def parse_bill_ocr(file: UploadFile = File(...)):
             detail="Invalid or unreadable image file (PDFs are not supported directly).",
         )
 
+    prompt = """
+    Extract items from this supplier bill or invoice image.
+    Return ONLY a raw JSON array of objects with keys: "name", "quantity", "price".
+    Do not include any extra text or markdown fences.
+    Example format: [{"name": "Sugar 1kg", "quantity": 10, "price": 420}]
+    """
+
     try:
-        from google import genai
+        client = _build_genai_client(api_key)
+        response = None
+        last_err = None
 
-        client = genai.Client(api_key=api_key.strip())
-        prompt = """
-        Extract items from this supplier bill or invoice image.
-        Return ONLY a raw JSON array of objects with keys: "name", "quantity", "price".
-        Do not include any extra text or markdown fences.
-        Example format: [{"name": "Sugar 1kg", "quantity": 10, "price": 420}]
-        """
+        for attempt in range(MAX_TRANSIENT_RETRIES + 1):
+            try:
+                response = client.models.generate_content(
+                    model=ocr_model,
+                    contents=[image, prompt],
+                )
+                break
+            except Exception as err:
+                last_err = err
+                if attempt < MAX_TRANSIENT_RETRIES and _is_transient_gemini_error(err):
+                    await asyncio.sleep(1.5 * (attempt + 1))
+                    continue
+                raise
 
-        response = client.models.generate_content(
-            model="gemini-3.6-flash",
-            contents=[image, prompt],
-        )
+        if response is None:
+            raise RuntimeError(str(last_err) if last_err else "Empty response from Gemini.")
 
         raw_text = (response.text or "").strip()
         cleaned = re.sub(
@@ -124,6 +163,7 @@ async def parse_bill_ocr(file: UploadFile = File(...)):
         return {
             "status": "success",
             "source": "gemini-ai-vision",
+            "model": ocr_model,
             "extracted_items": normalize_items(parsed_items),
         }
     except HTTPException:
@@ -134,8 +174,9 @@ async def parse_bill_ocr(file: UploadFile = File(...)):
             detail="Gemini returned invalid JSON while parsing the bill.",
         )
     except Exception as e:
+        status_code = 503 if _is_transient_gemini_error(e) else 502
         raise HTTPException(
-            status_code=502,
+            status_code=status_code,
             detail=f"OCR extraction failed: {e}",
         )
 

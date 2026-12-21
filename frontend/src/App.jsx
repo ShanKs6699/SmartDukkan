@@ -552,7 +552,7 @@ function OcrView({ t, theme }) {
   }, [imagePreview]);
 
   const handleFileUpload = async (e) => {
-    const file = e.target.files[0];
+    const file = e.target.files?.[0];
     if (!file) return;
 
     if (imagePreview) URL.revokeObjectURL(imagePreview);
@@ -565,6 +565,9 @@ function OcrView({ t, theme }) {
     const formData = new FormData();
     formData.append('file', file);
 
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 60000);
+
     setLoading(true);
     setError(null);
     setSuccessData(null);
@@ -572,7 +575,8 @@ function OcrView({ t, theme }) {
     try {
       const response = await fetch(`${OCR_API_URL}/api/ocr-bill`, {
         method: 'POST',
-        body: formData
+        body: formData,
+        signal: controller.signal
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) {
@@ -580,8 +584,13 @@ function OcrView({ t, theme }) {
       }
       setSuccessData(result);
     } catch (err) {
-      setError(err.message || 'Failed to connect to OCR service.');
+      if (err?.name === 'AbortError') {
+        setError('OCR timed out after 60s. Render may be waking up or Gemini is busy—try again.');
+      } else {
+        setError(err?.message || 'Failed to connect to OCR service.');
+      }
     } finally {
+      clearTimeout(timeoutId);
       setLoading(false);
     }
   };
