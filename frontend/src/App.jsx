@@ -118,7 +118,7 @@ const translations = {
     noKhata: "No active credit dues.",
     markPaid: "Mark as Paid",
     ledgerMetrics: "Financial Reports & Ledger Metrics",
-    totalRevenue: "Total Revenue (Cash + UPI + Paid Khata)",
+    totalRevenue: "Total Revenue (Cash + UPI)",
     netBalance: "Net Balance (Revenue - Expenses)",
     totalInventoryCost: "Total Stock Value",
     recentLedger: "Recent Transactions Ledger",
@@ -215,7 +215,7 @@ const translations = {
     noKhata: "कोई सक्रिय उधार बकाया नहीं है।",
     markPaid: "भुगतान हो गया चिह्नित करें",
     ledgerMetrics: "वित्तीय रिपोर्ट और बहीखाता मेट्रिक्स",
-    totalRevenue: "कुल आय (नकद + UPI + भुगतान खाता)",
+    totalRevenue: "कुल आय (नकद + UPI)",
     netBalance: "शुद्ध शेष (आय - खर्चे)",
     totalInventoryCost: "कुल स्टॉक मूल्य",
     recentLedger: "हाल के लेन-देन का बहीखाता",
@@ -265,8 +265,6 @@ export default function App() {
   const [inventory, setInventory] = useState([]);
   const [transactions, setTransactions] = useState([]);
   const [expenses, setExpenses] = useState([]);
-  const [cashUpiRevenue, setCashUpiRevenue] = useState(0);
-  const [paidKhataTotal, setPaidKhataTotal] = useState(0);
   const [report, setReport] = useState({ totalRevenue: 0.0 });
   const [khataList, setKhataList] = useState([]);
 
@@ -281,8 +279,6 @@ export default function App() {
     setTransactions([]);
     setExpenses([]);
     setKhataList([]);
-    setCashUpiRevenue(0);
-    setPaidKhataTotal(0);
     setReport({ totalRevenue: 0.0 });
     setCurrentView('landing');
   };
@@ -310,10 +306,9 @@ export default function App() {
     const loadDashboardData = async () => {
       try {
         const headers = { Authorization: `Bearer ${token}` };
-        const [invRes, khataRes, paidKhataRes, expRes, txRes, profRes] = await Promise.all([
+        const [invRes, khataRes, expRes, txRes, profRes] = await Promise.all([
           fetch(`${AUTH_API_URL}/api/inventory`, { headers }),
           fetch(`${AUTH_API_URL}/api/khata`, { headers }),
-          fetch(`${AUTH_API_URL}/api/khata/paid`, { headers }),
           fetch(`${AUTH_API_URL}/api/expenses`, { headers }),
           fetch(`${AUTH_API_URL}/api/transactions`, { headers }),
           fetch(`${AUTH_API_URL}/api/profile`, { headers })
@@ -345,13 +340,6 @@ export default function App() {
           );
         }
 
-        let paidSum = 0;
-        if (paidKhataRes.ok) {
-          const paidData = await paidKhataRes.json();
-          paidSum = paidData.reduce((sum, k) => sum + Number(k.dueAmount ?? k.amount ?? 0), 0);
-          setPaidKhataTotal(paidSum);
-        }
-
         if (expRes.ok) {
           const expData = await expRes.json();
           setExpenses(expData.map((exp) => ({ ...exp, id: exp._id || exp.id })));
@@ -376,8 +364,7 @@ export default function App() {
             };
           });
           setTransactions(mappedTx);
-          setCashUpiRevenue(revSum);
-          setReport({ totalRevenue: revSum + paidSum });
+          setReport({ totalRevenue: revSum });
         }
 
         if (profRes.ok) {
@@ -499,7 +486,6 @@ export default function App() {
             inventory={inventory}
             setInventory={setInventory}
             setTransactions={setTransactions}
-            setCashUpiRevenue={setCashUpiRevenue}
             setReport={setReport}
             refreshKhata={() => refreshKhata(token)}
             token={token}
@@ -509,15 +495,7 @@ export default function App() {
           <ExpensesView t={t} theme={currentTheme} expenses={expenses} setExpenses={setExpenses} token={token} />
         )}
         {activeTab === 'khata' && (
-          <KhataView
-            t={t}
-            theme={currentTheme}
-            khataList={khataList}
-            setKhataList={setKhataList}
-            setPaidKhataTotal={setPaidKhataTotal}
-            setReport={setReport}
-            token={token}
-          />
+          <KhataView t={t} theme={currentTheme} khataList={khataList} setKhataList={setKhataList} token={token} />
         )}
         {activeTab === 'ocr' && <OcrView t={t} theme={currentTheme} />}
         {activeTab === 'profile' && (
@@ -808,6 +786,7 @@ function InventoryView({ t, theme, inventory, setInventory, token }) {
   const [productName, setProductName] = useState('');
   const [price, setPrice] = useState('');
   const [stock, setStock] = useState('');
+  const [stockDrafts, setStockDrafts] = useState({});
   const [msg, setMsg] = useState({ text: '', type: '' });
   const [submitting, setSubmitting] = useState(false);
 
@@ -855,9 +834,15 @@ function InventoryView({ t, theme, inventory, setInventory, token }) {
       });
       const data = await res.json();
       if (!res.ok) return;
+      const nextStock = data.stock ?? parsedStock;
       setInventory((prev) =>
-        prev.map((item) => (item.id === id ? { ...item, stock: data.stock ?? parsedStock } : item))
+        prev.map((item) => (item.id === id ? { ...item, stock: nextStock } : item))
       );
+      setStockDrafts((prev) => {
+        const copy = { ...prev };
+        delete copy[id];
+        return copy;
+      });
     } catch {
       // Ignore transient error in inline update
     }
@@ -897,6 +882,7 @@ function InventoryView({ t, theme, inventory, setInventory, token }) {
         ) : (
           inventory.map((item) => {
             const isLowStock = item.stock < 5;
+            const draftVal = stockDrafts[item.id] !== undefined ? stockDrafts[item.id] : item.stock;
             return (
               <div key={item.id} style={{ ...styles.tableRow, borderColor: theme.border, alignItems: 'center' }}>
                 <div style={{ flex: 2 }}>
@@ -908,16 +894,13 @@ function InventoryView({ t, theme, inventory, setInventory, token }) {
                   <input
                     type="number"
                     min="0"
-                    defaultValue={item.stock}
-                    id={`stock-input-${item.id}`}
+                    value={draftVal}
+                    onChange={(e) => setStockDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))}
                     style={{ width: '60px', padding: '6px', textAlign: 'center', background: theme.inputBg, color: theme.text, border: `1px solid ${theme.border}`, borderRadius: '4px' }}
                   />
                   <button
                     type="button"
-                    onClick={() => {
-                      const val = document.getElementById(`stock-input-${item.id}`).value;
-                      handleStockUpdate(item.id, val);
-                    }}
+                    onClick={() => handleStockUpdate(item.id, draftVal)}
                     style={{ ...styles.submitBtn, padding: '6px 10px', fontSize: '12px' }}
                   >
                     {t.updateBtn}
@@ -932,18 +915,9 @@ function InventoryView({ t, theme, inventory, setInventory, token }) {
   );
 }
 
-function BillingView({
-  t,
-  theme,
-  inventory,
-  setInventory,
-  setTransactions,
-  setCashUpiRevenue,
-  setReport,
-  refreshKhata,
-  token
-}) {
+function BillingView({ t, theme, inventory, setInventory, setTransactions, setReport, refreshKhata, token }) {
   const [searchTerm, setSearchTerm] = useState('');
+  const [qtyDrafts, setQtyDrafts] = useState({});
   const [cart, setCart] = useState([]);
   const [phoneNumber, setPhoneNumber] = useState('');
   const [customerName, setCustomerName] = useState('');
@@ -1055,7 +1029,6 @@ function BillingView({
       setTransactions((prev) => [newTx, ...prev]);
 
       if (paymentMethod === 'CASH' || paymentMethod === 'UPI') {
-        setCashUpiRevenue((prev) => prev + billedAmount);
         setReport((prev) => ({ totalRevenue: prev.totalRevenue + billedAmount }));
         setMsg({ text: t.checkoutSuccessCash, type: 'success' });
       } else {
@@ -1092,18 +1065,28 @@ function BillingView({
               {filteredInventory.length === 0 ? (
                 <div style={{ padding: '10px', fontSize: '13px', opacity: 0.7 }}>{t.noMatch}</div>
               ) : (
-                filteredInventory.map((item) => (
-                  <div key={item.id} style={{ padding: '10px', borderBottom: `1px solid ${theme.border}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <div>
-                      <strong>{item.name}</strong>
-                      <div style={{ fontSize: '12px', opacity: 0.8 }}>₹{item.price} | Stock: {item.stock}</div>
+                filteredInventory.map((item) => {
+                  const qtyVal = qtyDrafts[item.id] ?? 1;
+                  return (
+                    <div key={item.id} style={{ padding: '10px', borderBottom: `1px solid ${theme.border}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <div>
+                        <strong>{item.name}</strong>
+                        <div style={{ fontSize: '12px', opacity: 0.8 }}>₹{item.price} | Stock: {item.stock}</div>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <input
+                          type="number"
+                          min="1"
+                          max={item.stock}
+                          value={qtyVal}
+                          onChange={(e) => setQtyDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))}
+                          style={{ width: '45px', padding: '4px', textAlign: 'center', background: theme.inputBg, color: theme.text, border: `1px solid ${theme.border}`, borderRadius: '4px' }}
+                        />
+                        <button type="button" onClick={() => addToCart(item, qtyVal)} style={{ ...styles.submitBtn, padding: '5px 10px', fontSize: '12px' }}>{t.addBtn}</button>
+                      </div>
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <input type="number" min="1" max={item.stock} defaultValue="1" id={`qty-input-${item.id}`} style={{ width: '45px', padding: '4px', textAlign: 'center', background: theme.inputBg, color: theme.text, border: `1px solid ${theme.border}`, borderRadius: '4px' }} />
-                      <button type="button" onClick={() => { const inputVal = document.getElementById(`qty-input-${item.id}`).value; addToCart(item, inputVal); }} style={{ ...styles.submitBtn, padding: '5px 10px', fontSize: '12px' }}>{t.addBtn}</button>
-                    </div>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
           )}
@@ -1297,10 +1280,8 @@ function ExpensesView({ t, theme, expenses, setExpenses, token }) {
   );
 }
 
-function KhataView({ t, theme, khataList, setKhataList, setPaidKhataTotal, setReport, token }) {
-  const markAsPaid = async (khataItem) => {
-    const id = khataItem._id;
-    const settledAmt = Number(khataItem.amount ?? khataItem.dueAmount ?? 0);
+function KhataView({ t, theme, khataList, setKhataList, token }) {
+  const markAsPaid = async (id) => {
     try {
       const res = await fetch(`${AUTH_API_URL}/api/khata/pay/${id}`, {
         method: 'POST',
@@ -1308,8 +1289,6 @@ function KhataView({ t, theme, khataList, setKhataList, setPaidKhataTotal, setRe
       });
       if (res.ok) {
         setKhataList((prev) => prev.filter((k) => k._id !== id));
-        setPaidKhataTotal((prev) => prev + settledAmt);
-        setReport((prev) => ({ ...prev, totalRevenue: prev.totalRevenue + settledAmt }));
       }
     } catch {
       // Ignore transient error
@@ -1328,7 +1307,7 @@ function KhataView({ t, theme, khataList, setKhataList, setPaidKhataTotal, setRe
               <strong>{k.customerName}</strong> ({k.phoneNumber})
               <div style={{ color: '#ef4444', fontWeight: 'bold', fontSize: '13px' }}>Due: ₹{Number(k.amount).toFixed(2)}</div>
             </div>
-            <button type="button" onClick={() => markAsPaid(k)} style={{ background: '#10b981', color: '#fff', border: 'none', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold' }}>{t.markPaid}</button>
+            <button type="button" onClick={() => markAsPaid(k._id)} style={{ background: '#10b981', color: '#fff', border: 'none', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold' }}>{t.markPaid}</button>
           </div>
         ))
       )}
@@ -1476,19 +1455,6 @@ function ProfileView({ t, theme, profile, setProfile, token }) {
 
 /* ================= STYLING ================= */
 const authStyles = {
-  loginBodyRed: {
-    backgroundColor: '#120404',
-    backgroundImage: 'radial-gradient(circle at center, rgba(153, 27, 27, 0.2) 0%, rgba(18, 4, 4, 0.95) 70%)',
-    backgroundAttachment: 'fixed', height: '100vh', display: 'flex', justifyContent: 'center', alignItems: 'center', color: '#d1d5db', fontFamily: 'system-ui, sans-serif'
-  },
-  cardRed: {
-    backgroundColor: '#14110f', border: '1px solid rgba(220, 38, 38, 0.2)', borderRadius: '1.5rem', width: '100%', maxWidth: '440px', padding: '2.5rem', boxShadow: '0 20px 40px rgba(0, 0, 0, 0.6)'
-  },
-  titleRed: { fontSize: '2rem', fontWeight: '700', color: '#f87171' },
-  inputFieldRed: { width: '100%', backgroundColor: '#1a1614', border: '1px solid #292524', borderRadius: '0.5rem', padding: '0.75rem 1rem', color: '#ffffff', fontSize: '0.95rem', outline: 'none', boxSizing: 'border-box', marginTop: '5px' },
-  submitBtnRed: { width: '100%', background: 'linear-gradient(135deg, #dc2626 0%, #991b1b 100%)', border: 'none', borderRadius: '0.5rem', padding: '0.8rem', color: '#ffffff', fontSize: '1rem', fontWeight: '600', cursor: 'pointer', marginTop: '1rem' },
-  linkRed: { color: '#f87171', cursor: 'pointer', fontWeight: '500' },
-
   loginBodyBlue: {
     backgroundColor: '#040912',
     backgroundImage: 'radial-gradient(circle at center, rgba(30, 58, 138, 0.25) 0%, rgba(4, 9, 18, 0.95) 70%)',

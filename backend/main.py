@@ -1,8 +1,9 @@
-import asyncio
 import io
 import json
 import os
 import re
+import time
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeoutError
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, HTTPException, UploadFile
@@ -20,9 +21,10 @@ ALLOWED_IMAGE_TYPES = {
     "image/png",
     "image/webp",
 }
-DEFAULT_OCR_MODEL = "gemini-2.5-flash"
-GEMINI_TIMEOUT_MS = int(os.getenv("GEMINI_TIMEOUT_MS", "45000"))
-MAX_TRANSIENT_RETRIES = int(os.getenv("GEMINI_MAX_RETRIES", "2"))
+
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
+DEFAULT_TIMEOUT_MS = 45000
+DEFAULT_MAX_RETRIES = 1
 
 app.add_middleware(
     CORSMiddleware,
@@ -56,21 +58,15 @@ def normalize_items(raw_items: list) -> list[dict]:
     return normalized
 
 
-def _is_transient_gemini_error(exc: Exception) -> bool:
-    msg = str(exc).upper()
-    return any(token in msg for token in ("503", "UNAVAILABLE", "429", "RESOURCE_EXHAUSTED", "DEADLINE_EXCEEDED"))
-
-
-def _build_genai_client(api_key: str):
+def _call_gemini(api_key: str, model_name: str, image: Image.Image, prompt: str) -> str:
     from google import genai
 
-    try:
-        from google.genai import types
-
-        http_options = types.HttpOptions(timeout=GEMINI_TIMEOUT_MS)
-        return genai.Client(api_key=api_key.strip(), http_options=http_options)
-    except Exception:
-        return genai.Client(api_key=api_key.strip())
+    client = genai.Client(api_key=api_key)
+    response = client.models.generate_content(
+        model=model_name,
+        contents=[image, prompt],
+    )
+    return (response.text or "").strip()
 
 
 @app.get("/")
@@ -90,11 +86,6 @@ async def parse_bill_ocr(file: UploadFile = File(...)):
             status_code=500,
             detail="GEMINI_API_KEY is not configured in the environment.",
         )
-
-    ocr_model = (
-        os.getenv("GEMINI_OCR_MODEL", DEFAULT_OCR_MODEL).strip()
-        or DEFAULT_OCR_MODEL
-    )
 
     if file.content_type and file.content_type.lower() not in ALLOWED_IMAGE_TYPES:
         raise HTTPException(
@@ -119,6 +110,16 @@ async def parse_bill_ocr(file: UploadFile = File(...)):
             detail="Invalid or unreadable image file (PDFs are not supported directly).",
         )
 
+    configured_model = (os.getenv("GEMINI_OCR_MODEL") or DEFAULT_MODEL).strip()
+    if configured_model.startswith("models/"):
+        configured_model = configured_model.split("/", 1)[1]
+    if configured_model == "gemini-2.5-flash":
+        configured_model = DEFAULT_MODEL
+
+    timeout_ms = int(os.getenv("GEMINI_TIMEOUT_MS", str(DEFAULT_TIMEOUT_MS)))
+    timeout_sec = max(5.0, timeout_ms / 1000.0)
+    max_retries = max(0, int(os.getenv("GEMINI_MAX_RETRIES", str(DEFAULT_MAX_RETRIES))))
+
     prompt = """
     Extract items from this supplier bill or invoice image.
     Return ONLY a raw JSON array of objects with keys: "name", "quantity", "price".
@@ -126,59 +127,47 @@ async def parse_bill_ocr(file: UploadFile = File(...)):
     Example format: [{"name": "Sugar 1kg", "quantity": 10, "price": 420}]
     """
 
-    try:
-        client = _build_genai_client(api_key)
-        response = None
-        last_err = None
+    clean_key = api_key.strip()
+    last_err = None
 
-        for attempt in range(MAX_TRANSIENT_RETRIES + 1):
-            try:
-                response = client.models.generate_content(
-                    model=ocr_model,
-                    contents=[image, prompt],
-                )
-                break
-            except Exception as err:
-                last_err = err
-                if attempt < MAX_TRANSIENT_RETRIES and _is_transient_gemini_error(err):
-                    await asyncio.sleep(1.5 * (attempt + 1))
-                    continue
-                raise
+    for attempt in range(max_retries + 1):
+        try:
+            with ThreadPoolExecutor(max_workers=1) as executor:
+                future = executor.submit(_call_gemini, clean_key, configured_model, image, prompt)
+                raw_text = future.result(timeout=timeout_sec)
 
-        if response is None:
-            raise RuntimeError(str(last_err) if last_err else "Empty response from Gemini.")
+            cleaned = re.sub(
+                r"^```(?:json)?\s*|\s*```$",
+                "",
+                raw_text,
+                flags=re.IGNORECASE | re.MULTILINE,
+            ).strip()
+            parsed_items = json.loads(cleaned)
 
-        raw_text = (response.text or "").strip()
-        cleaned = re.sub(
-            r"^```(?:json)?\s*|\s*```$",
-            "",
-            raw_text,
-            flags=re.IGNORECASE | re.MULTILINE,
-        ).strip()
-        parsed_items = json.loads(cleaned)
+            if not isinstance(parsed_items, list):
+                raise ValueError("Model output was not a JSON array.")
 
-        if not isinstance(parsed_items, list):
-            raise ValueError("Model output was not a JSON array.")
+            return {
+                "status": "success",
+                "source": "gemini-ai-vision",
+                "model": configured_model,
+                "extracted_items": normalize_items(parsed_items),
+            }
+        except FuturesTimeoutError:
+            last_err = TimeoutError(f"Gemini OCR timed out after {timeout_sec:.0f}s.")
+        except json.JSONDecodeError:
+            last_err = ValueError("Gemini returned invalid JSON while parsing the bill.")
+        except Exception as e:
+            last_err = e
 
-        return {
-            "status": "success",
-            "source": "gemini-ai-vision",
-            "model": ocr_model,
-            "extracted_items": normalize_items(parsed_items),
-        }
-    except HTTPException:
-        raise
-    except json.JSONDecodeError:
-        raise HTTPException(
-            status_code=502,
-            detail="Gemini returned invalid JSON while parsing the bill.",
-        )
-    except Exception as e:
-        status_code = 503 if _is_transient_gemini_error(e) else 502
-        raise HTTPException(
-            status_code=status_code,
-            detail=f"OCR extraction failed: {e}",
-        )
+        if attempt < max_retries:
+            time.sleep(1.5 * (attempt + 1))
+
+    status_code = 504 if isinstance(last_err, TimeoutError) else 502
+    raise HTTPException(
+        status_code=status_code,
+        detail=f"OCR extraction failed: {last_err}",
+    )
 
 
 if __name__ == "__main__":
