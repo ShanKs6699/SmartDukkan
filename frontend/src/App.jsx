@@ -12,29 +12,6 @@ const OCR_API_URL =
   process.env.REACT_APP_OCR_URL ||
   'http://localhost:8001';
 
-// ================= VIEWPORT HOOK =================
-function useIsMobile(maxWidth = 640) {
-  const [isMobile, setIsMobile] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth <= maxWidth : false
-  );
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return undefined;
-    const mq = window.matchMedia(`(max-width: ${maxWidth}px)`);
-    const update = () => setIsMobile(mq.matches);
-    update();
-
-    if (mq.addEventListener) {
-      mq.addEventListener('change', update);
-      return () => mq.removeEventListener('change', update);
-    }
-    mq.addListener(update);
-    return () => mq.removeListener(update);
-  }, [maxWidth]);
-
-  return isMobile;
-}
-
 // ================= THEMES =================
 const themes = {
   dark: {
@@ -270,16 +247,13 @@ const translations = {
 };
 
 export default function App() {
-  const isMobile = useIsMobile(640);
   const [currentView, setCurrentView] = useState('landing');
   const [token, setToken] = useState(() => localStorage.getItem('token') || null);
   const [activeTab, setActiveTab] = useState('reports');
   const [lang, setLang] = useState('en');
   const [theme, setTheme] = useState('dark');
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const dashboardAbortRef = useRef(null);
-  const logoutLockRef = useRef(false);
 
   const [profile, setProfile] = useState(() => {
     try {
@@ -314,30 +288,19 @@ export default function App() {
   const t = translations[lang];
 
   const handleLogout = useCallback(() => {
-    if (logoutLockRef.current) return;
-    logoutLockRef.current = true;
-    setIsLoggingOut(true);
-
-    try {
-      if (dashboardAbortRef.current) {
-        dashboardAbortRef.current.abort();
-        dashboardAbortRef.current = null;
-      }
-
-      localStorage.removeItem('token');
-      localStorage.removeItem('smartdukaan_profile');
-      setToken(null);
-      setInventory([]);
-      setTransactions([]);
-      setExpenses([]);
-      setKhataList([]);
-      setReport({ totalRevenue: 0.0 });
-      setActiveTab('reports');
-      setCurrentView('landing');
-    } finally {
-      logoutLockRef.current = false;
-      setIsLoggingOut(false);
+    if (dashboardAbortRef.current) {
+      dashboardAbortRef.current.abort();
+      dashboardAbortRef.current = null;
     }
+    localStorage.removeItem('token');
+    localStorage.removeItem('smartdukaan_profile');
+    setToken(null);
+    setInventory([]);
+    setTransactions([]);
+    setExpenses([]);
+    setKhataList([]);
+    setReport({ totalRevenue: 0.0 });
+    setCurrentView('landing');
   }, []);
 
   const refreshKhata = useCallback(async (authTok = token, signal) => {
@@ -477,9 +440,7 @@ export default function App() {
           });
         }
       } catch (err) {
-        if (err?.name === 'AbortError' || controller.signal.aborted) {
-          return;
-        }
+        if (err?.name === 'AbortError' || controller.signal.aborted) return;
         console.error('Failed to load initial dashboard data:', err);
       }
     };
@@ -509,7 +470,7 @@ export default function App() {
   if (currentView === 'login') {
     return (
       <LoginView
-        isMobile={isMobile}
+        theme={currentTheme}
         onLoginSuccess={(tok, userData) => {
           localStorage.setItem('token', tok);
           setToken(tok);
@@ -520,7 +481,6 @@ export default function App() {
               return merged;
             });
           }
-          setActiveTab('reports');
           setCurrentView('dashboard');
         }}
         onSwitchToSignup={() => setCurrentView('signup')}
@@ -532,7 +492,7 @@ export default function App() {
   if (currentView === 'signup') {
     return (
       <SignupView
-        isMobile={isMobile}
+        theme={currentTheme}
         onSignupSuccess={() => setCurrentView('login')}
         onSwitchToLogin={() => setCurrentView('login')}
         onBack={() => setCurrentView('landing')}
@@ -542,91 +502,41 @@ export default function App() {
 
   return (
     <div style={{ ...styles.appContainer, background: currentTheme.bg, color: currentTheme.text }}>
-      <header
-        style={{
-          ...styles.header,
-          background: currentTheme.headerBg,
-          borderColor: currentTheme.border,
-          padding: isMobile ? '12px 14px' : '15px 30px',
-          flexDirection: isMobile ? 'column' : 'row',
-          alignItems: isMobile ? 'stretch' : 'center',
-          gap: isMobile ? '10px' : '15px'
-        }}
-      >
-        <div
-          style={{
-            ...styles.headerLeft,
-            flexWrap: 'wrap',
-            gap: isMobile ? '10px' : '15px'
-          }}
-        >
-          <button
-            onClick={() => setLang((prev) => (prev === 'en' ? 'hi' : 'en'))}
-            style={{
-              ...styles.hindiBtn,
-              padding: isMobile ? '8px 12px' : '10px 18px',
-              fontSize: isMobile ? '13px' : '14px'
-            }}
-          >
+      <header className="sd-header" style={{ ...styles.header, background: currentTheme.headerBg, borderColor: currentTheme.border }}>
+        <div style={styles.headerLeft}>
+          <button onClick={() => setLang((prev) => (prev === 'en' ? 'hi' : 'en'))} style={styles.hindiBtn}>
             {lang === 'en' ? '🇮🇳 हिंदी (Hindi)' : '🇬🇧 English'}
           </button>
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <h1 style={{ ...styles.dashboardTitle, fontSize: isMobile ? '17px' : '20px' }}>
-              {profile.shopName} ({t.title})
-            </h1>
-            <p style={{ ...styles.dashboardSub, wordBreak: 'break-word' }}>
-              {t.ownerSub}: {profile.ownerName} | Ph: {profile.phone}
-            </p>
+          <div style={{ minWidth: 0 }}>
+            <h1 style={styles.dashboardTitle}>{profile.shopName} ({t.title})</h1>
+            <p style={styles.dashboardSub}>{t.ownerSub}: {profile.ownerName} | Ph: {profile.phone}</p>
           </div>
         </div>
 
-        <div
-          style={{
-            ...styles.navMenu,
-            flexWrap: isMobile ? 'nowrap' : 'wrap',
-            overflowX: isMobile ? 'auto' : 'visible',
-            WebkitOverflowScrolling: 'touch',
-            paddingBottom: isMobile ? '4px' : 0,
-            gap: isMobile ? '8px' : '12px'
-          }}
-        >
-          <button onClick={() => setActiveTab('reports')} style={styles.navLink(activeTab === 'reports', currentTheme, isMobile)}>{t.reports}</button>
-          <button onClick={() => setActiveTab('billing')} style={styles.navLink(activeTab === 'billing', currentTheme, isMobile)}>{t.billing}</button>
-          <button onClick={() => setActiveTab('inventory')} style={styles.navLink(activeTab === 'inventory', currentTheme, isMobile)}>{t.inventory}</button>
-          <button onClick={() => setActiveTab('expenses')} style={styles.navLink(activeTab === 'expenses', currentTheme, isMobile)}>{t.expenses}</button>
-          <button onClick={() => setActiveTab('khata')} style={styles.navLink(activeTab === 'khata', currentTheme, isMobile)}>{t.khata}</button>
-          <button onClick={() => setActiveTab('ocr')} style={styles.navLink(activeTab === 'ocr', currentTheme, isMobile)}>{t.ocrTab}</button>
-          <button onClick={() => setActiveTab('profile')} style={styles.navLink(activeTab === 'profile', currentTheme, isMobile)}>{t.profile}</button>
+        <div className="sd-nav-rail" style={styles.navMenu}>
+          <button onClick={() => setActiveTab('reports')} style={styles.navLink(activeTab === 'reports', currentTheme)}>{t.reports}</button>
+          <button onClick={() => setActiveTab('billing')} style={styles.navLink(activeTab === 'billing', currentTheme)}>{t.billing}</button>
+          <button onClick={() => setActiveTab('inventory')} style={styles.navLink(activeTab === 'inventory', currentTheme)}>{t.inventory}</button>
+          <button onClick={() => setActiveTab('expenses')} style={styles.navLink(activeTab === 'expenses', currentTheme)}>{t.expenses}</button>
+          <button onClick={() => setActiveTab('khata')} style={styles.navLink(activeTab === 'khata', currentTheme)}>{t.khata}</button>
+          <button onClick={() => setActiveTab('ocr')} style={styles.navLink(activeTab === 'ocr', currentTheme)}>{t.ocrTab}</button>
+          <button onClick={() => setActiveTab('profile')} style={styles.navLink(activeTab === 'profile', currentTheme)}>{t.profile}</button>
 
-          <button
-            onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
-            style={{ ...styles.themeToggleBtn, flexShrink: 0 }}
-          >
+          <button onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))} style={styles.themeToggleBtn}>
             {theme === 'dark' ? t.light : t.dark}
           </button>
 
-          <button
-            onClick={handleLogout}
-            disabled={isLoggingOut}
-            style={{ ...styles.logoutBtn, flexShrink: 0, opacity: isLoggingOut ? 0.7 : 1 }}
-          >
-            {isLoggingOut ? 'Logging out...' : t.logout}
+          <button onClick={handleLogout} style={styles.logoutBtn}>
+            {t.logout}
           </button>
         </div>
       </header>
 
-      <main
-        style={{
-          ...styles.mainContent,
-          margin: isMobile ? '16px auto' : '30px auto',
-          padding: isMobile ? '0 12px' : '0 20px'
-        }}
-      >
+      <main style={styles.mainContent}>
         {activeTab === 'reports' && (
           <ReportsView
             t={t}
             theme={currentTheme}
-            isMobile={isMobile}
             inventory={inventory}
             transactions={transactions}
             report={report}
@@ -638,7 +548,6 @@ export default function App() {
           <InventoryView
             t={t}
             theme={currentTheme}
-            isMobile={isMobile}
             inventory={inventory}
             setInventory={setInventory}
             token={token}
@@ -648,7 +557,6 @@ export default function App() {
           <BillingView
             t={t}
             theme={currentTheme}
-            isMobile={isMobile}
             inventory={inventory}
             setInventory={setInventory}
             refreshLedger={() => refreshLedger(token)}
@@ -657,20 +565,12 @@ export default function App() {
           />
         )}
         {activeTab === 'expenses' && (
-          <ExpensesView
-            t={t}
-            theme={currentTheme}
-            isMobile={isMobile}
-            expenses={expenses}
-            setExpenses={setExpenses}
-            token={token}
-          />
+          <ExpensesView t={t} theme={currentTheme} expenses={expenses} setExpenses={setExpenses} token={token} />
         )}
         {activeTab === 'khata' && (
           <KhataView
             t={t}
             theme={currentTheme}
-            isMobile={isMobile}
             khataList={khataList}
             setKhataList={setKhataList}
             refreshLedger={() => refreshLedger(token)}
@@ -681,7 +581,6 @@ export default function App() {
           <OcrView
             t={t}
             theme={currentTheme}
-            isMobile={isMobile}
             inventory={inventory}
             setInventory={setInventory}
             token={token}
@@ -691,7 +590,6 @@ export default function App() {
           <ProfileView
             t={t}
             theme={currentTheme}
-            isMobile={isMobile}
             profile={profile}
             token={token}
             setProfile={(nextProfile) => {
@@ -707,7 +605,7 @@ export default function App() {
 
 /* ================= STANDALONE OCR VIEW ================= */
 
-function OcrView({ t, theme, isMobile, inventory, setInventory, token }) {
+function OcrView({ t, theme, inventory, setInventory, token }) {
   const [loading, setLoading] = useState(false);
   const [merging, setMerging] = useState(false);
   const [error, setError] = useState(null);
@@ -749,10 +647,14 @@ function OcrView({ t, theme, isMobile, inventory, setInventory, token }) {
     setSuccessData(null);
     setRows([]);
 
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 60000);
+
     try {
       const response = await fetch(`${OCR_API_URL}/api/ocr-bill`, {
         method: 'POST',
-        body: formData
+        body: formData,
+        signal: controller.signal
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) {
@@ -770,8 +672,13 @@ function OcrView({ t, theme, isMobile, inventory, setInventory, token }) {
         }))
       );
     } catch (err) {
-      setError(err.message || 'Failed to connect to OCR service.');
+      if (err?.name === 'AbortError') {
+        setError('OCR request timed out after 60 seconds. Please try again.');
+      } else {
+        setError(err.message || 'Failed to connect to OCR service.');
+      }
     } finally {
+      clearTimeout(timeoutId);
       setLoading(false);
     }
   };
@@ -889,28 +796,9 @@ function OcrView({ t, theme, isMobile, inventory, setInventory, token }) {
   };
 
   return (
-    <div
-      style={{
-        ...styles.card,
-        background: theme.cardBg,
-        borderColor: theme.border,
-        padding: isMobile ? '16px' : '25px',
-        maxWidth: '960px',
-        margin: '0 auto',
-        boxSizing: 'border-box'
-      }}
-    >
+    <div style={{ ...styles.card, background: theme.cardBg, borderColor: theme.border, maxWidth: '960px', margin: '0 auto' }}>
       <h2 style={styles.cardTitle}>{t.ocrTab}</h2>
-      <div
-        style={{
-          background: theme.inputBg,
-          border: `1px solid ${theme.border}`,
-          padding: isMobile ? '16px' : '24px',
-          borderRadius: '10px',
-          color: theme.text,
-          textAlign: 'center'
-        }}
-      >
+      <div style={{ background: theme.inputBg, border: `1px solid ${theme.border}`, padding: '24px', borderRadius: '10px', color: theme.text, textAlign: 'center' }}>
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '12px' }}>
           <FileText size={48} color="#6366f1" />
         </div>
@@ -919,22 +807,7 @@ function OcrView({ t, theme, isMobile, inventory, setInventory, token }) {
           {t.ocrDesc}
         </p>
 
-        <label
-          style={{
-            background: '#6366f1',
-            color: '#fff',
-            padding: '12px 24px',
-            borderRadius: '8px',
-            cursor: 'pointer',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '8px',
-            fontSize: '15px',
-            fontWeight: 'bold',
-            maxWidth: '100%',
-            boxSizing: 'border-box'
-          }}
-        >
+        <label style={{ background: '#6366f1', color: '#fff', padding: '12px 24px', borderRadius: '8px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '15px', fontWeight: 'bold' }}>
           <Upload size={18} />
           {loading ? t.ocrProcessing : t.ocrUploadBtn}
           <input type="file" accept=".png,.jpg,.jpeg,.webp" onChange={handleFileUpload} style={{ display: 'none' }} disabled={loading} />
@@ -954,31 +827,16 @@ function OcrView({ t, theme, isMobile, inventory, setInventory, token }) {
       )}
 
       {(successData || imagePreview) && (
-        <div style={{ marginTop: '24px', display: 'flex', gap: '20px', flexWrap: 'wrap' }}>
+        <div style={{ marginTop: '28px', display: 'flex', gap: '20px', flexWrap: 'wrap' }}>
           {imagePreview && (
-            <div style={{ flex: '1 1 260px', maxWidth: isMobile ? '100%' : '340px', width: '100%' }}>
+            <div style={{ flex: '1 1 280px', maxWidth: '340px', width: '100%' }}>
               <h4 style={{ marginBottom: '10px' }}>Document Preview</h4>
-              <img
-                src={imagePreview}
-                alt="Uploaded Document"
-                style={{ width: '100%', maxHeight: '360px', objectFit: 'contain', borderRadius: '8px', border: `1px solid ${theme.border}` }}
-              />
+              <img src={imagePreview} alt="Uploaded Document" style={{ width: '100%', borderRadius: '8px', border: `1px solid ${theme.border}` }} />
             </div>
           )}
 
           {successData && (
-            <div
-              style={{
-                flex: '2 1 320px',
-                minWidth: 0,
-                width: '100%',
-                background: theme.inputBg,
-                padding: isMobile ? '14px' : '20px',
-                borderRadius: '8px',
-                border: `1px solid ${theme.border}`,
-                boxSizing: 'border-box'
-              }}
-            >
+            <div style={{ flex: '2 1 320px', minWidth: 0, background: theme.inputBg, padding: '20px', borderRadius: '8px', border: `1px solid ${theme.border}` }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '14px' }}>
                 <div style={{ fontSize: '16px', color: '#10b981', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 'bold' }}>
                   <CheckCircle2 size={20} />
@@ -1025,7 +883,7 @@ function OcrView({ t, theme, isMobile, inventory, setInventory, token }) {
                                   type="text"
                                   value={row.name}
                                   onChange={(e) => updateRow(row.id, 'name', e.target.value)}
-                                  style={{ ...styles.input, minWidth: '130px', padding: '6px 8px', background: theme.cardBg, color: theme.text, borderColor: theme.border }}
+                                  style={{ ...styles.input, padding: '6px 8px', background: theme.cardBg, color: theme.text, borderColor: theme.border }}
                                 />
                               </td>
                               <td style={{ padding: '8px 6px', width: '95px' }}>
@@ -1035,7 +893,7 @@ function OcrView({ t, theme, isMobile, inventory, setInventory, token }) {
                                   step="any"
                                   value={row.quantity}
                                   onChange={(e) => updateRow(row.id, 'quantity', e.target.value)}
-                                  style={{ ...styles.input, width: '78px', padding: '6px 8px', background: theme.cardBg, color: theme.text, borderColor: theme.border }}
+                                  style={{ ...styles.input, padding: '6px 8px', background: theme.cardBg, color: theme.text, borderColor: theme.border }}
                                 />
                               </td>
                               <td style={{ padding: '8px 6px', width: '105px' }}>
@@ -1045,7 +903,7 @@ function OcrView({ t, theme, isMobile, inventory, setInventory, token }) {
                                   step="any"
                                   value={row.price}
                                   onChange={(e) => updateRow(row.id, 'price', e.target.value)}
-                                  style={{ ...styles.input, width: '88px', padding: '6px 8px', background: theme.cardBg, color: theme.text, borderColor: theme.border }}
+                                  style={{ ...styles.input, padding: '6px 8px', background: theme.cardBg, color: theme.text, borderColor: theme.border }}
                                 />
                               </td>
                               <td style={{ padding: '8px 6px', fontSize: '12px' }}>
@@ -1090,7 +948,7 @@ function OcrView({ t, theme, isMobile, inventory, setInventory, token }) {
 
 /* ================= AUTH VIEWS ================= */
 
-function LoginView({ isMobile, onLoginSuccess, onSwitchToSignup, onBack }) {
+function LoginView({ theme, onLoginSuccess, onSwitchToSignup, onBack }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -1121,11 +979,11 @@ function LoginView({ isMobile, onLoginSuccess, onSwitchToSignup, onBack }) {
   };
 
   return (
-    <div style={{ ...authStyles.loginBodyBlue, padding: isMobile ? '16px 12px' : '20px 0' }}>
-      <div style={{ ...authStyles.cardBlue, padding: isMobile ? '1.5rem' : '2.5rem', boxSizing: 'border-box' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '1.5rem' }}>
-          <h1 style={{ ...authStyles.titleBlue, fontSize: isMobile ? '1.45rem' : '1.8rem', margin: 0 }}>SmartDukaan Login</h1>
-          <button onClick={onBack} style={{ background: 'transparent', border: '1px solid #60a5fa', color: '#60a5fa', padding: '6px 10px', borderRadius: '4px', cursor: 'pointer', fontSize: '0.8rem' }}>← Back to Home</button>
+    <div style={{ ...authStyles.loginBodyBlue, ...(theme ? { backgroundColor: theme.bg } : {}) }}>
+      <div style={authStyles.cardBlue}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+          <h1 style={{ ...authStyles.titleBlue, margin: 0 }}>SmartDukaan Login</h1>
+          <button onClick={onBack} style={{ background: 'transparent', border: '1px solid #60a5fa', color: '#60a5fa', padding: '4px 10px', borderRadius: '4px', cursor: 'pointer', fontSize: '0.8rem' }}>← Back to Home</button>
         </div>
         {error && <p style={{ color: '#ef4444', marginBottom: '1rem', fontSize: '0.9rem' }}>{error}</p>}
         <form onSubmit={handleSubmit}>
@@ -1147,7 +1005,7 @@ function LoginView({ isMobile, onLoginSuccess, onSwitchToSignup, onBack }) {
   );
 }
 
-function SignupView({ isMobile, onSignupSuccess, onSwitchToLogin, onBack }) {
+function SignupView({ theme, onSignupSuccess, onSwitchToLogin, onBack }) {
   const [formData, setFormData] = useState({
     username: '',
     email: '',
@@ -1192,11 +1050,11 @@ function SignupView({ isMobile, onSignupSuccess, onSwitchToLogin, onBack }) {
   };
 
   return (
-    <div style={{ ...authStyles.loginBodyBlue, padding: isMobile ? '16px 12px' : '20px 0' }}>
-      <div style={{ ...authStyles.cardBlue, padding: isMobile ? '1.5rem' : '2.5rem', boxSizing: 'border-box' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '1.5rem' }}>
-          <h1 style={{ ...authStyles.titleBlue, fontSize: isMobile ? '1.45rem' : '1.8rem', margin: 0 }}>SmartDukaan Signup</h1>
-          <button onClick={onBack} style={{ background: 'transparent', border: '1px solid #60a5fa', color: '#60a5fa', padding: '6px 10px', borderRadius: '4px', cursor: 'pointer', fontSize: '0.8rem' }}>← Back to Home</button>
+    <div style={{ ...authStyles.loginBodyBlue, ...(theme ? { backgroundColor: theme.bg } : {}) }}>
+      <div style={authStyles.cardBlue}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+          <h1 style={{ ...authStyles.titleBlue, margin: 0 }}>SmartDukaan Signup</h1>
+          <button onClick={onBack} style={{ background: 'transparent', border: '1px solid #60a5fa', color: '#60a5fa', padding: '4px 10px', borderRadius: '4px', cursor: 'pointer', fontSize: '0.8rem' }}>← Back to Home</button>
         </div>
         {error && <p style={{ color: '#ef4444', marginBottom: '1rem', fontSize: '0.9rem' }}>{error}</p>}
         {success && <p style={{ color: '#10b981', marginBottom: '1rem', fontSize: '0.9rem' }}>{success}</p>}
@@ -1245,7 +1103,7 @@ function SignupView({ isMobile, onSignupSuccess, onSwitchToLogin, onBack }) {
 
 /* ================= DASHBOARD MODULE VIEWS ================= */
 
-function InventoryView({ t, theme, isMobile, inventory, setInventory, token }) {
+function InventoryView({ t, theme, inventory, setInventory, token }) {
   const [productName, setProductName] = useState('');
   const [price, setPrice] = useState('');
   const [stock, setStock] = useState('');
@@ -1312,8 +1170,8 @@ function InventoryView({ t, theme, isMobile, inventory, setInventory, token }) {
   };
 
   return (
-    <div style={{ ...styles.gridContainer, gridTemplateColumns: isMobile ? '1fr' : 'repeat(auto-fit, minmax(380px, 1fr))', gap: isMobile ? '16px' : '25px' }}>
-      <div style={{ ...styles.card, background: theme.cardBg, borderColor: theme.border, padding: isMobile ? '16px' : '25px', boxSizing: 'border-box' }}>
+    <div className="sd-grid" style={styles.gridContainer}>
+      <div style={{ ...styles.card, background: theme.cardBg, borderColor: theme.border }}>
         <h2 style={styles.cardTitle}>{t.addProduct}</h2>
         <form onSubmit={handleAddItem} style={styles.form}>
           <div>
@@ -1333,10 +1191,10 @@ function InventoryView({ t, theme, isMobile, inventory, setInventory, token }) {
         </form>
       </div>
 
-      <div style={{ ...styles.card, background: theme.cardBg, borderColor: theme.border, padding: isMobile ? '16px' : '25px', boxSizing: 'border-box' }}>
+      <div style={{ ...styles.card, background: theme.cardBg, borderColor: theme.border }}>
         <h2 style={styles.cardTitle}>{t.stockManagement}</h2>
         <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
-          <div style={{ minWidth: isMobile ? '420px' : 'auto' }}>
+          <div style={{ minWidth: '400px' }}>
             <div style={styles.tableHeader}>
               <span style={{ flex: 2 }}>{t.tableProdName}</span>
               <span style={{ flex: 1 }}>{t.tablePrice}</span>
@@ -1349,9 +1207,9 @@ function InventoryView({ t, theme, isMobile, inventory, setInventory, token }) {
                 const isLowStock = item.stock < 5;
                 const draftVal = stockDrafts[item.id] !== undefined ? stockDrafts[item.id] : item.stock;
                 return (
-                  <div key={item.id} style={{ ...styles.tableRow, borderColor: theme.border, alignItems: 'center', gap: '8px' }}>
-                    <div style={{ flex: 2, minWidth: 0 }}>
-                      <span style={{ fontWeight: '500', display: 'block', wordBreak: 'break-word' }}>{item.name}</span>
+                  <div key={item.id} style={{ ...styles.tableRow, borderColor: theme.border, alignItems: 'center' }}>
+                    <div style={{ flex: 2 }}>
+                      <span style={{ fontWeight: '500', display: 'block' }}>{item.name}</span>
                       {isLowStock && <span style={{ fontSize: '11px', color: '#ef4444', fontWeight: 'bold' }}>{t.lowStockWarning}</span>}
                     </div>
                     <span style={{ flex: 1 }}>₹{Number(item.price).toFixed(2)}</span>
@@ -1361,12 +1219,12 @@ function InventoryView({ t, theme, isMobile, inventory, setInventory, token }) {
                         min="0"
                         value={draftVal}
                         onChange={(e) => setStockDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))}
-                        style={{ width: '64px', padding: '6px', textAlign: 'center', background: theme.inputBg, color: theme.text, border: `1px solid ${theme.border}`, borderRadius: '4px', boxSizing: 'border-box' }}
+                        style={{ width: '60px', padding: '6px', textAlign: 'center', background: theme.inputBg, color: theme.text, border: `1px solid ${theme.border}`, borderRadius: '4px', boxSizing: 'border-box' }}
                       />
                       <button
                         type="button"
                         onClick={() => handleStockUpdate(item.id, draftVal)}
-                        style={{ ...styles.submitBtn, padding: '8px 10px', fontSize: '12px' }}
+                        style={{ ...styles.submitBtn, padding: '6px 10px', fontSize: '12px' }}
                       >
                         {t.updateBtn}
                       </button>
@@ -1385,7 +1243,6 @@ function InventoryView({ t, theme, isMobile, inventory, setInventory, token }) {
 function BillingView({
   t,
   theme,
-  isMobile,
   inventory,
   setInventory,
   refreshLedger,
@@ -1510,8 +1367,8 @@ function BillingView({
   };
 
   return (
-    <div style={{ ...styles.gridContainer, gridTemplateColumns: isMobile ? '1fr' : 'repeat(auto-fit, minmax(380px, 1fr))', gap: isMobile ? '16px' : '25px' }}>
-      <div style={{ ...styles.card, background: theme.cardBg, borderColor: theme.border, padding: isMobile ? '16px' : '25px', position: 'relative', boxSizing: 'border-box' }}>
+    <div className="sd-grid" style={styles.gridContainer}>
+      <div style={{ ...styles.card, background: theme.cardBg, borderColor: theme.border, position: 'relative' }}>
         <h2 style={styles.cardTitle}>{t.billing}</h2>
 
         <div style={{ marginBottom: '20px', position: 'relative' }}>
@@ -1532,7 +1389,7 @@ function BillingView({
                   const qtyVal = qtyDrafts[item.id] ?? 1;
                   return (
                     <div key={item.id} style={{ padding: '10px', borderBottom: `1px solid ${theme.border}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-                      <div style={{ minWidth: 0, flex: 1 }}>
+                      <div>
                         <strong>{item.name}</strong>
                         <div style={{ fontSize: '12px', opacity: 0.8 }}>₹{item.price} | Stock: {item.stock}</div>
                       </div>
@@ -1543,9 +1400,9 @@ function BillingView({
                           max={item.stock}
                           value={qtyVal}
                           onChange={(e) => setQtyDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))}
-                          style={{ width: '50px', padding: '6px', textAlign: 'center', background: theme.inputBg, color: theme.text, border: `1px solid ${theme.border}`, borderRadius: '4px', boxSizing: 'border-box' }}
+                          style={{ width: '48px', padding: '4px', textAlign: 'center', background: theme.inputBg, color: theme.text, border: `1px solid ${theme.border}`, borderRadius: '4px', boxSizing: 'border-box' }}
                         />
-                        <button type="button" onClick={() => addToCart(item, qtyVal)} style={{ ...styles.submitBtn, padding: '6px 10px', fontSize: '12px' }}>{t.addBtn}</button>
+                        <button type="button" onClick={() => addToCart(item, qtyVal)} style={{ ...styles.submitBtn, padding: '5px 10px', fontSize: '12px' }}>{t.addBtn}</button>
                       </div>
                     </div>
                   );
@@ -1555,18 +1412,18 @@ function BillingView({
           )}
         </div>
 
-        <div style={{ maxHeight: '250px', overflowY: 'auto' }}>
+        <div className="sd-cart-scroll" style={{ maxHeight: '250px', overflowY: 'auto' }}>
           <h4 style={{ margin: '0 0 10px 0', fontSize: '14px' }}>{t.activeCart}</h4>
           {cart.length === 0 ? (
             <p style={styles.subText}>{t.noCart}</p>
           ) : (
             cart.map((item) => (
               <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', padding: '8px 0', borderBottom: `1px solid ${theme.border}` }}>
-                <span style={{ flex: '1 1 120px', wordBreak: 'break-word' }}>{item.name}</span>
+                <span style={{ flex: '1 1 120px' }}>{item.name}</span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'flex-end' }}>
-                  <input type="number" min="1" value={item.quantity} onChange={(e) => updateCartItemQuantity(item.id, e.target.value)} style={{ width: '50px', padding: '6px', textAlign: 'center', background: theme.inputBg, color: theme.text, border: `1px solid ${theme.border}`, borderRadius: '4px', boxSizing: 'border-box' }} />
+                  <input type="number" min="1" value={item.quantity} onChange={(e) => updateCartItemQuantity(item.id, e.target.value)} style={{ width: '48px', padding: '4px', textAlign: 'center', background: theme.inputBg, color: theme.text, border: `1px solid ${theme.border}`, borderRadius: '4px', boxSizing: 'border-box' }} />
                   <span>₹{(item.price * item.quantity).toFixed(2)}</span>
-                  <button type="button" onClick={() => removeFromCart(item.id)} style={{ background: '#ef4444', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer', padding: '4px 8px' }}>X</button>
+                  <button type="button" onClick={() => removeFromCart(item.id)} style={{ background: '#ef4444', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer', padding: '2px 6px' }}>X</button>
                 </div>
               </div>
             ))
@@ -1574,16 +1431,16 @@ function BillingView({
         </div>
       </div>
 
-      <div style={{ ...styles.card, background: theme.cardBg, borderColor: theme.border, padding: isMobile ? '16px' : '25px', boxSizing: 'border-box' }}>
+      <div style={{ ...styles.card, background: theme.cardBg, borderColor: theme.border }}>
         <h2 style={styles.cardTitle}>{t.billSummary}</h2>
         <div style={{ background: theme.inputBg, padding: '12px', borderRadius: '8px', marginBottom: '15px', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '14px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
             <span>{t.subtotal}</span>
             <span>₹{subtotal.toFixed(2)}</span>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
             <span>{t.gstRate}</span>
-            <select value={gstRate} onChange={(e) => setGstRate(Number(e.target.value))} style={{ padding: '6px', background: theme.cardBg, color: theme.text, border: `1px solid ${theme.border}`, borderRadius: '4px', maxWidth: '100%' }}>
+            <select value={gstRate} onChange={(e) => setGstRate(Number(e.target.value))} style={{ padding: '4px', background: theme.cardBg, color: theme.text, border: `1px solid ${theme.border}`, borderRadius: '4px' }}>
               <option value={0}>{t.gst0}</option>
               <option value={5}>{t.gst5}</option>
               <option value={12}>{t.gst12}</option>
@@ -1636,7 +1493,7 @@ function BillingView({
   );
 }
 
-function ExpensesView({ t, theme, isMobile, expenses, setExpenses, token }) {
+function ExpensesView({ t, theme, expenses, setExpenses, token }) {
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState('Utilities');
@@ -1693,8 +1550,8 @@ function ExpensesView({ t, theme, isMobile, expenses, setExpenses, token }) {
   const totalExpenseSum = expenses.reduce((acc, curr) => acc + Number(curr.amount || 0), 0);
 
   return (
-    <div style={{ ...styles.gridContainer, gridTemplateColumns: isMobile ? '1fr' : 'repeat(auto-fit, minmax(380px, 1fr))', gap: isMobile ? '16px' : '25px' }}>
-      <div style={{ ...styles.card, background: theme.cardBg, borderColor: theme.border, padding: isMobile ? '16px' : '25px', boxSizing: 'border-box' }}>
+    <div className="sd-grid" style={styles.gridContainer}>
+      <div style={{ ...styles.card, background: theme.cardBg, borderColor: theme.border }}>
         <h2 style={styles.cardTitle}>{t.expenseTitle}</h2>
         <form onSubmit={handleAddExpense} style={styles.form}>
           <div>
@@ -1718,7 +1575,7 @@ function ExpensesView({ t, theme, isMobile, expenses, setExpenses, token }) {
         </form>
       </div>
 
-      <div style={{ ...styles.card, background: theme.cardBg, borderColor: theme.border, padding: isMobile ? '16px' : '25px', boxSizing: 'border-box' }}>
+      <div style={{ ...styles.card, background: theme.cardBg, borderColor: theme.border }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '15px' }}>
           <h2 style={{ ...styles.cardTitle, margin: 0 }}>{t.recentExpenses}</h2>
           <span style={{ background: '#ef4444', color: '#fff', padding: '4px 10px', borderRadius: '6px', fontSize: '13px', fontWeight: 'bold' }}>
@@ -1730,7 +1587,7 @@ function ExpensesView({ t, theme, isMobile, expenses, setExpenses, token }) {
         ) : (
           expenses.map((exp) => (
             <div key={exp.id} style={{ ...styles.tableRow, borderColor: theme.border, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-              <div style={{ minWidth: 0, flex: 1 }}>
+              <div>
                 <strong>{exp.description}</strong>
                 <div style={{ fontSize: '12px', opacity: 0.7 }}>{exp.category} • {new Date(exp.date).toLocaleDateString()}</div>
               </div>
@@ -1743,7 +1600,7 @@ function ExpensesView({ t, theme, isMobile, expenses, setExpenses, token }) {
   );
 }
 
-function KhataView({ t, theme, isMobile, khataList, setKhataList, refreshLedger, token }) {
+function KhataView({ t, theme, khataList, setKhataList, refreshLedger, token }) {
   const [payingId, setPayingId] = useState(null);
 
   const markAsPaid = async (khataItem) => {
@@ -1767,14 +1624,14 @@ function KhataView({ t, theme, isMobile, khataList, setKhataList, refreshLedger,
   };
 
   return (
-    <div style={{ ...styles.card, background: theme.cardBg, borderColor: theme.border, padding: isMobile ? '16px' : '25px', boxSizing: 'border-box' }}>
+    <div style={{ ...styles.card, background: theme.cardBg, borderColor: theme.border }}>
       <h2 style={styles.cardTitle}>{t.khataTitle}</h2>
       {khataList.length === 0 ? (
         <p style={styles.subText}>{t.noKhata}</p>
       ) : (
         khataList.map((k) => (
           <div key={k._id} style={{ ...styles.tableRow, borderColor: theme.border, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
-            <div style={{ minWidth: 0, flex: 1 }}>
+            <div>
               <strong>{k.customerName}</strong> ({k.phoneNumber})
               <div style={{ color: '#ef4444', fontWeight: 'bold', fontSize: '13px' }}>Due: ₹{Number(k.amount).toFixed(2)}</div>
             </div>
@@ -1782,7 +1639,7 @@ function KhataView({ t, theme, isMobile, khataList, setKhataList, refreshLedger,
               type="button"
               disabled={payingId === k._id}
               onClick={() => markAsPaid(k)}
-              style={{ background: '#10b981', color: '#fff', border: 'none', padding: '8px 12px', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold', width: isMobile ? '100%' : 'auto' }}
+              style={{ background: '#10b981', color: '#fff', border: 'none', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold' }}
             >
               {payingId === k._id ? 'Updating...' : t.markPaid}
             </button>
@@ -1793,7 +1650,7 @@ function KhataView({ t, theme, isMobile, khataList, setKhataList, refreshLedger,
   );
 }
 
-function ReportsView({ t, theme, isMobile, inventory, transactions, report, totalExpenses, netBalance }) {
+function ReportsView({ t, theme, inventory, transactions, report, totalExpenses, netBalance }) {
   const totalInventoryCost = inventory.reduce((sum, item) => sum + Number(item.price) * Number(item.stock), 0);
 
   const getBadgeStyle = (type) => {
@@ -1807,10 +1664,10 @@ function ReportsView({ t, theme, isMobile, inventory, transactions, report, tota
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: isMobile ? '14px' : '20px' }}>
-      <div style={{ ...styles.card, background: theme.cardBg, borderColor: theme.border, padding: isMobile ? '16px' : '25px', boxSizing: 'border-box' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+      <div style={{ ...styles.card, background: theme.cardBg, borderColor: theme.border }}>
         <h2 style={styles.cardTitle}>{t.ledgerMetrics}</h2>
-        <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px', marginTop: '15px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '15px', marginTop: '15px' }}>
           <div style={{ background: theme.inputBg, padding: '15px', borderRadius: '8px', borderLeft: '4px solid #10b981' }}>
             <p style={styles.subText}>{t.totalRevenue}</p>
             <h3 style={{ color: '#10b981', margin: '5px 0 0' }}>+₹{report.totalRevenue.toFixed(2)}</h3>
@@ -1830,15 +1687,15 @@ function ReportsView({ t, theme, isMobile, inventory, transactions, report, tota
         </div>
       </div>
 
-      <div style={{ ...styles.card, background: theme.cardBg, borderColor: theme.border, padding: isMobile ? '16px' : '25px', boxSizing: 'border-box' }}>
+      <div style={{ ...styles.card, background: theme.cardBg, borderColor: theme.border }}>
         <h2 style={styles.cardTitle}>{t.recentLedger}</h2>
         {transactions.length === 0 ? (
           <p style={styles.subText}>{t.noTransactions}</p>
         ) : (
           transactions.map((tx) => (
             <div key={tx.id} style={{ ...styles.tableRow, borderColor: theme.border, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-              <div style={{ minWidth: 0, flex: 1 }}>
-                <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '4px' }}>
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap' }}>
                   <strong>{tx.store}</strong>
                   <span style={getBadgeStyle(tx.type)}>{tx.type}</span>
                 </div>
@@ -1855,7 +1712,7 @@ function ReportsView({ t, theme, isMobile, inventory, transactions, report, tota
   );
 }
 
-function ProfileView({ t, theme, isMobile, profile, setProfile, token }) {
+function ProfileView({ t, theme, profile, setProfile, token }) {
   const [formData, setFormData] = useState(profile);
   const [msg, setMsg] = useState({ text: '', type: '' });
   const [submitting, setSubmitting] = useState(false);
@@ -1916,7 +1773,7 @@ function ProfileView({ t, theme, isMobile, profile, setProfile, token }) {
   };
 
   return (
-    <div style={{ ...styles.card, background: theme.cardBg, borderColor: theme.border, padding: isMobile ? '16px' : '25px', maxWidth: '600px', margin: 'auto', boxSizing: 'border-box' }}>
+    <div style={{ ...styles.card, background: theme.cardBg, borderColor: theme.border, maxWidth: '600px', margin: 'auto' }}>
       <h2 style={styles.cardTitle}>{t.profileTitle}</h2>
       <form onSubmit={saveProfile} style={styles.form}>
         <div><label style={styles.label}>{t.shopNameLabel}</label><input type="text" name="shopName" value={formData.shopName} onChange={handleChange} required style={{ ...styles.input, background: theme.inputBg, color: theme.text, borderColor: theme.border }} /></div>
@@ -1936,10 +1793,10 @@ const authStyles = {
   loginBodyBlue: {
     backgroundColor: '#040912',
     backgroundImage: 'radial-gradient(circle at center, rgba(30, 58, 138, 0.25) 0%, rgba(4, 9, 18, 0.95) 70%)',
-    backgroundAttachment: 'fixed', minHeight: '100vh', display: 'flex', justifyContent: 'center', alignItems: 'center', color: '#d1d5db', fontFamily: 'system-ui, sans-serif', padding: '20px 0'
+    backgroundAttachment: 'fixed', minHeight: '100dvh', display: 'flex', justifyContent: 'center', alignItems: 'center', color: '#d1d5db', fontFamily: 'system-ui, sans-serif', padding: '20px 12px', boxSizing: 'border-box'
   },
   cardBlue: {
-    backgroundColor: '#0b1120', border: '1px solid rgba(59, 130, 246, 0.2)', borderRadius: '1.5rem', width: '100%', maxWidth: '460px', padding: '2.5rem', boxShadow: '0 20px 40px rgba(0, 0, 0, 0.6)'
+    backgroundColor: '#0b1120', border: '1px solid rgba(59, 130, 246, 0.2)', borderRadius: '1.5rem', width: '100%', maxWidth: '460px', padding: '2rem', boxShadow: '0 20px 40px rgba(0, 0, 0, 0.6)', boxSizing: 'border-box'
   },
   titleBlue: { fontSize: '1.8rem', fontWeight: '700', color: '#60a5fa' },
   inputFieldBlue: { width: '100%', backgroundColor: '#0f172a', border: '1px solid #1e293b', borderRadius: '0.5rem', padding: '0.75rem 1rem', color: '#ffffff', fontSize: '0.95rem', outline: 'none', boxSizing: 'border-box', marginTop: '5px' },
@@ -1952,29 +1809,19 @@ const authStyles = {
 };
 
 const styles = {
-  appContainer: { minHeight: '100vh', fontFamily: 'system-ui, -apple-system, sans-serif', paddingBottom: '40px', overflowX: 'hidden' },
+  appContainer: { minHeight: '100dvh', fontFamily: 'system-ui, -apple-system, sans-serif', paddingBottom: '40px', overflowX: 'clip' },
   header: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '15px 30px', borderBottom: '1px solid', flexWrap: 'wrap', gap: '15px' },
-  headerLeft: { display: 'flex', alignItems: 'center', gap: '15px' },
+  headerLeft: { display: 'flex', alignItems: 'center', gap: '15px', flexWrap: 'wrap', minWidth: 0 },
   hindiBtn: { background: '#6366f1', color: '#fff', border: 'none', padding: '10px 18px', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer', flexShrink: 0 },
-  dashboardTitle: { margin: 0, fontSize: '20px', fontWeight: '700' },
-  dashboardSub: { margin: '2px 0 0', fontSize: '12px', opacity: 0.7 },
-  navMenu: { display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' },
-  navLink: (active, theme, isMobile) => ({
-    background: active ? '#6366f1' : 'transparent',
-    color: active ? '#fff' : theme.text,
-    border: 'none',
-    padding: isMobile ? '8px 12px' : '8px 14px',
-    borderRadius: '6px',
-    fontWeight: '600',
-    cursor: 'pointer',
-    whiteSpace: 'nowrap',
-    flexShrink: 0
-  }),
-  themeToggleBtn: { background: 'transparent', border: '1px solid currentColor', padding: '8px 12px', borderRadius: '6px', cursor: 'pointer', fontWeight: '600', whiteSpace: 'nowrap' },
-  logoutBtn: { background: '#ef4444', color: '#fff', border: 'none', padding: '8px 14px', borderRadius: '6px', fontWeight: '600', cursor: 'pointer', whiteSpace: 'nowrap' },
-  mainContent: { maxWidth: '1300px', margin: '30px auto', padding: '0 20px', boxSizing: 'border-box' },
-  gridContainer: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(380px, 1fr))', gap: '25px' },
-  card: { padding: '25px', borderRadius: '12px', border: '1px solid', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)' },
+  dashboardTitle: { margin: 0, fontSize: '20px', fontWeight: '700', wordBreak: 'break-word' },
+  dashboardSub: { margin: '2px 0 0', fontSize: '12px', opacity: 0.7, wordBreak: 'break-word' },
+  navMenu: { display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', maxWidth: '100%' },
+  navLink: (active, theme) => ({ background: active ? '#6366f1' : 'transparent', color: active ? '#fff' : theme.text, border: 'none', padding: '8px 14px', borderRadius: '6px', fontWeight: '600', cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0 }),
+  themeToggleBtn: { background: 'transparent', border: '1px solid currentColor', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', fontWeight: '600', whiteSpace: 'nowrap', flexShrink: 0 },
+  logoutBtn: { background: '#ef4444', color: '#fff', border: 'none', padding: '8px 14px', borderRadius: '6px', fontWeight: '600', cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0 },
+  mainContent: { maxWidth: '1300px', margin: '30px auto', padding: '0 16px', boxSizing: 'border-box' },
+  gridContainer: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '20px' },
+  card: { padding: '20px', borderRadius: '12px', border: '1px solid', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)', boxSizing: 'border-box', minWidth: 0 },
   cardTitle: { margin: '0 0 15px 0', fontSize: '18px', fontWeight: '700' },
   subText: { fontSize: '13px', opacity: 0.7, marginBottom: '15px' },
   form: { display: 'flex', flexDirection: 'column', gap: '15px' },

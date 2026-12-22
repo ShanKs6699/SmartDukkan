@@ -6,21 +6,23 @@
     <title>SmartDukaan</title>
     <link rel="icon" type="image/svg+xml" href="%PUBLIC_URL%/favicon.svg" />
 
-    <!-- Global Style Reset to remove white borders and set dark theme background -->
+    <!-- Global Style Reset to remove white borders, set dark theme, and keep mobile scroll unlocked -->
     <style>
       *,
       *::before,
       *::after {
         box-sizing: border-box;
       }
+      html,
       body,
-      html {
+      #root {
         margin: 0;
         padding: 0;
         background-color: #070b14;
         width: 100%;
-        min-height: 100vh;
-        overflow-x: hidden;
+        min-height: 100dvh;
+        overflow-x: clip;
+        -webkit-overflow-scrolling: touch;
       }
     </style>
   </head>
