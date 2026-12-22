@@ -509,7 +509,7 @@ export default function App() {
           </button>
           <div style={{ minWidth: 0 }}>
             <h1 style={styles.dashboardTitle}>{profile.shopName} ({t.title})</h1>
-            <p style={styles.dashboardSub}>{t.ownerSub}: {profile.ownerName} | Ph: {profile.phone}</p>
+            <p style={styles.dashboardSub}>Owner: {profile.ownerName} | Ph: {profile.phone}</p>
           </div>
         </div>
 
@@ -1815,10 +1815,50 @@ const styles = {
   hindiBtn: { background: '#6366f1', color: '#fff', border: 'none', padding: '10px 18px', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer', flexShrink: 0 },
   dashboardTitle: { margin: 0, fontSize: '20px', fontWeight: '700', wordBreak: 'break-word' },
   dashboardSub: { margin: '2px 0 0', fontSize: '12px', opacity: 0.7, wordBreak: 'break-word' },
-  navMenu: { display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', maxWidth: '100%' },
-  navLink: (active, theme) => ({ background: active ? '#6366f1' : 'transparent', color: active ? '#fff' : theme.text, border: 'none', padding: '8px 14px', borderRadius: '6px', fontWeight: '600', cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0 }),
-  themeToggleBtn: { background: 'transparent', border: '1px solid currentColor', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', fontWeight: '600', whiteSpace: 'nowrap', flexShrink: 0 },
-  logoutBtn: { background: '#ef4444', color: '#fff', border: 'none', padding: '8px 14px', borderRadius: '6px', fontWeight: '600', cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0 },
+  navMenu: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '10px',
+    flexWrap: 'nowrap',
+    overflowX: 'auto',
+    overflowY: 'hidden',
+    WebkitOverflowScrolling: 'touch',
+    scrollbarWidth: 'none',
+    maxWidth: '100%',
+    paddingBottom: '4px'
+  },
+  navLink: (active, theme) => ({
+    background: active ? '#6366f1' : 'transparent',
+    color: active ? '#fff' : theme.text,
+    border: 'none',
+    padding: '8px 14px',
+    borderRadius: '6px',
+    fontWeight: '600',
+    cursor: 'pointer',
+    whiteSpace: 'nowrap',
+    flexShrink: 0
+  }),
+  themeToggleBtn: {
+    background: 'transparent',
+    border: '1px solid currentColor',
+    padding: '6px 12px',
+    borderRadius: '6px',
+    cursor: 'pointer',
+    fontWeight: '600',
+    whiteSpace: 'nowrap',
+    flexShrink: 0
+  },
+  logoutBtn: {
+    background: '#ef4444',
+    color: '#fff',
+    border: 'none',
+    padding: '8px 14px',
+    borderRadius: '6px',
+    fontWeight: '600',
+    cursor: 'pointer',
+    whiteSpace: 'nowrap',
+    flexShrink: 0
+  },
   mainContent: { maxWidth: '1300px', margin: '30px auto', padding: '0 16px', boxSizing: 'border-box' },
   gridContainer: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '20px' },
   card: { padding: '20px', borderRadius: '12px', border: '1px solid', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)', boxSizing: 'border-box', minWidth: 0 },
