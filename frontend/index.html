@@ -212,13 +212,17 @@
         <!-- Portal Top Bar -->
         <div class="dash-topbar">
           <div>
-            <div class="display" style="font-size:20px;" data-i18n="portalTitle">Merchant Portal</div>
+            <div class="display" style="font-size:20px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <span data-i18n="portalTitle">Merchant Portal</span>
+              <span id="api-status-pill" class="pill stock-low" style="font-size:10px;">DEMO MODE</span>
+            </div>
             <div style="font-size:12px; color:var(--text-muted);">
-              <span id="store-name-label">SHARMA GENERAL STORE</span> • GSTIN: <span class="mono-num">19AABCT1332L1ZS</span>
+              <span id="store-name-label">SHARMA GENERAL STORE</span> • GSTIN: <span id="store-gstin-label" class="mono-num">19AABCT1332L1ZS</span>
             </div>
           </div>
           <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
             <button id="lang-toggle" class="brutal-btn cobalt" onclick="toggleLang()">EN / हिंदी</button>
+            <button id="logout-btn" class="brutal-btn white" style="display:none;" onclick="logoutUser()">Logout</button>
             <button class="brutal-btn white" onclick="switchView('landing')">← Home</button>
           </div>
         </div>
@@ -431,8 +435,12 @@
                   <input id="new-prod-name" class="brutal-input" type="text" placeholder="e.g. Dal 1kg" required />
                 </div>
                 <div>
+                  <label class="field-label" for="new-prod-cat">Category</label>
+                  <input id="new-prod-cat" class="brutal-input" type="text" placeholder="General" />
+                </div>
+                <div>
                   <label class="field-label" for="new-prod-price">Unit Price (₹)</label>
-                  <input id="new-prod-price" class="brutal-input mono-num" type="number" min="1" step="0.01" placeholder="110" required />
+                  <input id="new-prod-price" class="brutal-input mono-num" type="number" min="0" step="0.01" placeholder="110" required />
                 </div>
                 <div>
                   <label class="field-label" for="new-prod-stock">Opening Stock</label>
@@ -576,12 +584,12 @@
               <div class="ocr-dropzone">
                 <div class="display" style="font-size:15px; margin-bottom:6px;">Upload Supplier Invoice</div>
                 <p style="font-size:12px; color:var(--text-muted); margin:0 0 12px;" id="ocr-file-label">
-                  Select a receipt image/PDF or load a sample invoice to preview extraction.
+                  Upload a JPEG, PNG, or WEBP invoice image (sends to OCR backend at localhost:8001) or load a sample invoice.
                 </p>
                 <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
                   <label class="brutal-btn white" style="cursor:pointer;">
-                    Choose File
-                    <input id="ocr-file-input" type="file" accept="image/*,.pdf" style="display:none;" onchange="handleOcrFile(event)" />
+                    Choose Image
+                    <input id="ocr-file-input" type="file" accept="image/jpeg,image/png,image/webp" style="display:none;" onchange="handleOcrFile(event)" />
                   </label>
                   <button type="button" class="brutal-btn cyan" onclick="loadSampleOcr()">Load Sample Invoice</button>
                 </div>
@@ -629,14 +637,19 @@
         </div>
 
         <form id="auth-form" onsubmit="submitAuth(event)">
-          <div id="signup-store-wrap" style="margin-bottom:12px; display:none;">
-            <label class="field-label" for="auth-store">Store Name</label>
-            <input id="auth-store" class="brutal-input" type="text" placeholder="e.g. Verma Kirana Store" />
+          <div style="margin-bottom:12px;">
+            <label class="field-label" for="auth-username">Username</label>
+            <input id="auth-username" class="brutal-input" type="text" placeholder="sharma_store" required />
           </div>
 
-          <div style="margin-bottom:12px;">
-            <label class="field-label" for="auth-email">Email or Phone</label>
-            <input id="auth-email" class="brutal-input" type="text" placeholder="merchant@smartdukaan.in" required />
+          <div id="signup-email-wrap" style="margin-bottom:12px; display:none;">
+            <label class="field-label" for="auth-email">Email</label>
+            <input id="auth-email" class="brutal-input" type="email" placeholder="merchant@smartdukaan.in" />
+          </div>
+
+          <div id="signup-store-wrap" style="margin-bottom:12px; display:none;">
+            <label class="field-label" for="auth-store">Shop Name</label>
+            <input id="auth-store" class="brutal-input" type="text" placeholder="e.g. Verma Kirana Store" />
           </div>
 
           <div style="margin-bottom:16px;">
