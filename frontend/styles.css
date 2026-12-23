@@ -94,6 +94,13 @@
       --safe-bg: #14360E;
       --safe-border: #78F500;
       --safe-text: #E6F7D8;
+
+      /* Posterized Rupee Background (Dark) */
+      --rupee-fill: rgba(120, 245, 0, 0.085);
+      --rupee-shadow-1: rgba(242, 239, 230, 0.055);
+      --rupee-shadow-2: rgba(22, 56, 0, 0.5);
+      --rupee-stroke: rgba(120, 245, 0, 0.14);
+      --rupee-dot: rgba(120, 245, 0, 0.12);
     }
 
     *, *::before, *::after {
@@ -578,7 +585,46 @@
     }
 
     /* ================= VIEWS & LAYOUT ================= */
+    /* ================= POSTERIZED RUPEE BACKGROUND (GLOBAL) ================= */
+    .rupee-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .rupee-dots {
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(var(--rupee-dot, rgba(22, 56, 0, 0.14)) 1.3px, transparent 1.3px);
+      background-size: 16px 16px;
+      opacity: 0.55;
+    }
+
+    .rupee-poster {
+      position: absolute;
+      font-family: var(--font-display);
+      font-weight: 700;
+      line-height: 0.85;
+      color: var(--rupee-fill, rgba(0, 34, 255, 0.075));
+      -webkit-text-stroke: 2px var(--rupee-stroke, rgba(22, 56, 0, 0.14));
+      text-shadow:
+        6px 6px 0 var(--rupee-shadow-1, rgba(120, 245, 0, 0.2)),
+        12px 12px 0 var(--rupee-shadow-2, rgba(22, 56, 0, 0.1));
+    }
+
+    .rupee-poster.r1 { font-size: clamp(140px, 18vw, 240px); top: 8%; left: -2%; transform: rotate(-14deg); }
+    .rupee-poster.r2 { font-size: clamp(100px, 13vw, 175px); top: 14%; right: 4%; transform: rotate(12deg); }
+    .rupee-poster.r3 { font-size: clamp(180px, 24vw, 310px); bottom: -6%; left: 16%; transform: rotate(8deg); }
+    .rupee-poster.r4 { font-size: clamp(110px, 14vw, 190px); top: 46%; left: 42%; transform: rotate(-10deg); }
+    .rupee-poster.r5 { font-size: clamp(150px, 19vw, 255px); bottom: 6%; right: -3%; transform: rotate(-16deg); }
+    .rupee-poster.r6 { font-size: clamp(82px, 10vw, 135px); top: 58%; left: 4%; transform: rotate(18deg); }
+
     .page-wrap {
+      position: relative;
+      z-index: 1;
       max-width: 1320px;
       margin: 0 auto;
       padding: 24px 18px 50px;
