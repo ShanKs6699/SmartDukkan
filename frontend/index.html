@@ -50,6 +50,7 @@
           <button type="button" class="tab-btn" data-view="expenses" onclick="switchView('expenses')"><span>Expenses</span><span>04</span></button>
           <button type="button" class="tab-btn" data-view="khata" onclick="switchView('khata')"><span>Khata / Credit</span><span>05</span></button>
           <button type="button" class="tab-btn" data-view="ocr" onclick="switchView('ocr')"><span>OCR Scanner</span><span>06</span></button>
+          <button type="button" class="tab-btn" data-view="profile" onclick="switchView('profile')"><span>Shop Profile</span><span>07</span></button>
         </nav>
       </div>
     </div>
@@ -177,6 +178,10 @@
               <button class="nav-node" data-side="ocr" onclick="switchView('ocr')">
                 <span data-i18n="navOcr">OCR Scanner</span>
                 <span class="nav-connector-tag">06</span>
+              </button>
+              <button class="nav-node" data-side="profile" onclick="switchView('profile')">
+                <span data-i18n="navProfile">Shop Profile</span>
+                <span class="nav-connector-tag">07</span>
               </button>
             </div>
           </div>
@@ -521,6 +526,7 @@
                   <tbody id="expenses-tbody"></tbody>
                 </table>
               </div>
+              <div id="exp-toast" class="toast-bar"></div>
             </div>
           </div>
         </section>
@@ -614,6 +620,48 @@
                 </div>
               </div>
               <div id="ocr-toast" class="toast-bar"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 8: SHOP PROFILE ==================== -->
+        <section id="view-profile" class="view-section">
+          <div class="os-window white-surface">
+            <div class="os-titlebar cobalt">
+              <span class="os-title-text" data-i18n="profileTitle">SHOP_PROFILE_SETTINGS.CFG</span>
+              <span class="os-controls">
+                <button type="button" class="os-ctrl" title="Minimize" onclick="toggleWinMin(this)">_</button>
+              </span>
+            </div>
+            <div class="os-body">
+              <form onsubmit="saveProfile(event)">
+                <div class="inline-form-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+                  <div>
+                    <label class="field-label" for="prof-shop">Shop Name</label>
+                    <input id="prof-shop" class="brutal-input" type="text" placeholder="Sharma General Store" required />
+                  </div>
+                  <div>
+                    <label class="field-label" for="prof-owner">Owner Name</label>
+                    <input id="prof-owner" class="brutal-input" type="text" placeholder="Rajesh Sharma" />
+                  </div>
+                  <div>
+                    <label class="field-label" for="prof-phone">Phone Number</label>
+                    <input id="prof-phone" class="brutal-input mono-num" type="tel" placeholder="9876543210" />
+                  </div>
+                  <div>
+                    <label class="field-label" for="prof-gstin">GSTIN</label>
+                    <input id="prof-gstin" class="brutal-input mono-num" type="text" placeholder="19AABCT1332L1ZS" />
+                  </div>
+                  <div style="grid-column: 1 / -1;">
+                    <label class="field-label" for="prof-address">Shop Address</label>
+                    <input id="prof-address" class="brutal-input" type="text" placeholder="Main Market Road, Kolkata" />
+                  </div>
+                </div>
+                <div style="display:flex; justify-content:flex-end;">
+                  <button type="submit" class="brutal-btn lime" style="padding:10px 18px;">Save Profile →</button>
+                </div>
+              </form>
+              <div id="profile-toast" class="toast-bar"></div>
             </div>
           </div>
         </section>

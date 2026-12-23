@@ -59,6 +59,7 @@ const i18n = {
     navExpenses: 'Expense Tracker',
     navKhata: 'Khata / Credit',
     navOcr: 'OCR Scanner',
+    navProfile: 'Shop Profile',
     stockStatusHead: 'Stock Status',
     restockBtn: 'Restock Low Items',
     kpiRevenue: 'Total Revenue',
@@ -77,7 +78,8 @@ const i18n = {
     invTitle: 'INVENTORY_STOCK_MANAGEMENT.DB',
     expTitle: 'EXPENSE_TRACKER.LOG',
     khataTitle: 'KHATA_CREDIT_LEDGER.DB',
-    ocrTitle: 'OCR_INVOICE_SCANNER.SYS'
+    ocrTitle: 'OCR_INVOICE_SCANNER.SYS',
+    profileTitle: 'SHOP_PROFILE_SETTINGS.CFG'
   },
   hi: {
     portalTitle: 'व्यापारी पोर्टल',
@@ -87,6 +89,7 @@ const i18n = {
     navExpenses: 'खर्च ट्रैकर',
     navKhata: 'खाता / उधार',
     navOcr: 'ओसीआर स्कैनर',
+    navProfile: 'दुकान प्रोफ़ाइल',
     stockStatusHead: 'स्टॉक स्थिति',
     restockBtn: 'कम स्टॉक भरें',
     kpiRevenue: 'कुल आय',
@@ -105,7 +108,8 @@ const i18n = {
     invTitle: 'इन्वेंट्री स्टॉक प्रबंधन',
     expTitle: 'खर्च ट्रैकर लॉग',
     khataTitle: 'खाता एवं उधार बही',
-    ocrTitle: 'ओसीआर इनवॉइस स्कैनर'
+    ocrTitle: 'ओसीआर इनवॉइस स्कैनर',
+    profileTitle: 'दुकान प्रोफ़ाइल सेटिंग्स'
   }
 };
 
@@ -202,14 +206,18 @@ async function syncFromBackend() {
       category: item.category || 'General'
     }));
 
-    transactions = (txRes || []).map(tx => ({
-      _id: tx._id,
-      order: Array.isArray(tx.items) ? `${tx.items.reduce((s, i) => s + Number(i.qty || 1), 0)} Item(s) Order` : 'POS Order',
-      phone: '—',
-      date: formatDate(tx.date),
-      mode: tx.paymentMethod || 'CASH',
-      amount: Number(tx.totalAmount || 0)
-    }));
+    // Build ledger matching backend revenue logic: CASH + UPI transactions + PAID Khata only
+    const cashUpiTx = (txRes || [])
+      .filter(tx => tx.paymentMethod === 'CASH' || tx.paymentMethod === 'UPI')
+      .map(tx => ({
+        _id: tx._id,
+        order: Array.isArray(tx.items) ? `${tx.items.reduce((s, i) => s + Number(i.qty || 1), 0)} Item(s) Order` : 'POS Order',
+        phone: '—',
+        date: formatDate(tx.date),
+        rawDate: new Date(tx.date || 0).getTime(),
+        mode: tx.paymentMethod,
+        amount: Number(tx.totalAmount || 0)
+      }));
 
     const unpaid = (unpaidRes || []).map(k => ({
       _id: k._id,
@@ -224,10 +232,23 @@ async function syncFromBackend() {
       name: k.customerName,
       phone: k.phone || '—',
       date: formatDate(k.date),
+      rawDate: new Date(k.date || 0).getTime(),
       amount: Number(k.dueAmount || 0),
       settled: true
     }));
     khataEntries = [...unpaid, ...paid];
+
+    const paidKhataTx = paid.map(k => ({
+      _id: `khata-${k._id}`,
+      order: `${k.name} (Settled)`,
+      phone: k.phone,
+      date: k.date,
+      rawDate: k.rawDate,
+      mode: 'KHATA',
+      amount: k.amount
+    }));
+
+    transactions = [...cashUpiTx, ...paidKhataTx].sort((a, b) => (b.rawDate || 0) - (a.rawDate || 0));
 
     expenses = (expRes || []).map(ex => ({
       _id: ex._id,
@@ -468,7 +489,10 @@ function renderAlerts() {
 
 // ================= RENDER: REPORTS & KPIS =================
 function renderKPIs() {
-  const revenue = transactions.reduce((s, t) => s + t.amount, 0);
+  // Revenue = CASH + UPI transactions + settled (PAID) Khata entries
+  const revenue = transactions
+    .filter(t => t.mode === 'CASH' || t.mode === 'UPI' || t.mode === 'KHATA')
+    .reduce((s, t) => s + t.amount, 0);
   const totalExp = expenses.reduce((s, ex) => s + ex.amount, 0);
   const net = revenue - totalExp;
   const stockVal = products.reduce((s, p) => s + (p.price * p.stock), 0);
@@ -833,15 +857,17 @@ async function addExpense(e) {
         body: JSON.stringify({ description, amount, category })
       });
       e.target.reset();
+      showToast('exp-toast', `Recorded expense "${description}".`);
       await syncFromBackend();
     } catch (err) {
-      showToast('inv-toast', err.message);
+      showToast('exp-toast', err.message);
     }
     return;
   }
 
   expenses.unshift({ _id: 'exp-' + Date.now(), title: description, category, date: todayLabel(), amount });
   e.target.reset();
+  showToast('exp-toast', `Recorded expense "${description}".`);
   renderAll();
 }
 
@@ -1027,6 +1053,50 @@ async function mergeOcrToInventory() {
   renderAll();
 }
 
+// ================= SHOP PROFILE (GET / PUT /api/profile) =================
+function renderProfile() {
+  const shopEl = document.getElementById('prof-shop');
+  if (!shopEl) return;
+  const u = currentUser || {};
+  shopEl.value = u.shopName || '';
+  document.getElementById('prof-owner').value = u.ownerName || '';
+  document.getElementById('prof-phone').value = u.phone || '';
+  document.getElementById('prof-gstin').value = u.gstin || '';
+  document.getElementById('prof-address').value = u.address || '';
+}
+
+async function saveProfile(e) {
+  e.preventDefault();
+  const payload = {
+    shopName: document.getElementById('prof-shop').value.trim(),
+    ownerName: document.getElementById('prof-owner').value.trim(),
+    phone: document.getElementById('prof-phone').value.trim(),
+    gstin: document.getElementById('prof-gstin').value.trim().toUpperCase(),
+    address: document.getElementById('prof-address').value.trim()
+  };
+
+  if (isLiveMode) {
+    try {
+      const updated = await apiFetch('/api/profile', {
+        method: 'PUT',
+        body: JSON.stringify(payload)
+      });
+      currentUser = updated;
+      localStorage.setItem('sd_user', JSON.stringify(updated));
+      updateModeBadge();
+      showToast('profile-toast', 'Shop profile saved to backend!');
+    } catch (err) {
+      showToast('profile-toast', err.message);
+    }
+    return;
+  }
+
+  currentUser = { ...(currentUser || {}), ...payload };
+  localStorage.setItem('sd_user', JSON.stringify(currentUser));
+  updateModeBadge();
+  showToast('profile-toast', 'Shop profile updated locally (Demo Mode).');
+}
+
 // ================= INIT =================
 function renderAll() {
   renderAlerts();
@@ -1037,6 +1107,7 @@ function renderAll() {
   renderInventory();
   renderExpenses();
   renderKhata();
+  renderProfile();
 }
 
 document.addEventListener('click', (e) => {
