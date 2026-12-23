@@ -56,36 +56,36 @@
     }
 
     html[data-theme="dark"] {
-      /* Dark Mode: Green, Deep Green, Off White (Red kept intact) */
-      --bg: var(--ink);
-      --grid-line: rgba(120, 245, 0, 0.07);
-      --surface: #112607;
-      --surface-alt: var(--forest);
+      /* Dark Mode: Dark Grey, Very Dark Green, Light Green (Red kept intact) */
+      --bg: #141714;
+      --grid-line: rgba(120, 245, 0, 0.06);
+      --surface: #1A1F1A;
+      --surface-alt: #0C1F06;
       --border: #78F500;
       --shadow: #000000;
-      --text: var(--off-white);
-      --text-muted: rgba(242, 239, 230, 0.72);
-      --table-head: rgba(120, 245, 0, 0.1);
-      --title-bg: #0D2004;
-      --title-text: var(--off-white);
-      --ctrl-border: var(--lime);
-      --ctrl-bg: var(--ink);
-      --ctrl-text: var(--lime);
-      --input-bg: var(--ink);
-      --input-text: var(--off-white);
-      --topbar-bg: #071200;
-      --topbar-border: var(--lime);
-      --hero-bg: var(--forest);
-      --hero-border: var(--lime);
+      --text: #E6F2E0;
+      --text-muted: rgba(230, 242, 224, 0.72);
+      --table-head: rgba(120, 245, 0, 0.08);
+      --title-bg: #0C1F06;
+      --title-text: #C2F5B8;
+      --ctrl-border: #78F500;
+      --ctrl-bg: #141714;
+      --ctrl-text: #78F500;
+      --input-bg: #101410;
+      --input-text: #E6F2E0;
+      --topbar-bg: #0A1705;
+      --topbar-border: #78F500;
+      --hero-bg: #0C1F06;
+      --hero-border: #78F500;
       --hero-shadow: #000000;
-      --highlight-bg: var(--off-white);
-      --highlight-text: var(--ink);
+      --highlight-bg: #E6F2E0;
+      --highlight-text: #0A1800;
 
       /* Brutalist Feature Cards (Dark) */
-      --card-visual-bg: #0D2004;
+      --card-visual-bg: #0C1F06;
       --card-watermark-color: var(--lime);
-      --card-dot-color: rgba(242, 239, 230, 0.28);
-      --card-caption-bg: #112607;
+      --card-dot-color: rgba(230, 242, 224, 0.25);
+      --card-caption-bg: #1A1F1A;
 
       /* Stock Alert Tints (Dark — Red intact) */
       --low-bg: #3D1414;
@@ -237,13 +237,15 @@
     }
 
     .brutal-btn.cyan {
-      background: var(--cyan);
-      color: var(--forest);
-      border-color: var(--forest);
+      background: var(--surface-alt);
+      color: var(--text);
+      border-color: var(--border);
     }
 
     html[data-theme="dark"] .brutal-btn.cyan {
-      border-color: var(--cyan);
+      background: var(--surface-alt);
+      color: var(--lime);
+      border-color: var(--lime);
     }
 
     .brutal-btn.white {
@@ -430,7 +432,43 @@
 
     .stacked-alert-wrap::after {
       transform: translate(5px, 5px);
-      background: var(--cyan);
+      background: var(--surface-alt);
+    }
+
+    .brutal-btn.lang-btn {
+      background: var(--cobalt);
+      color: var(--off-white);
+      border-color: var(--border);
+    }
+
+    html[data-theme="dark"] .brutal-btn.lang-btn {
+      background: var(--surface-alt);
+      color: var(--lime);
+      border-color: var(--lime);
+    }
+
+    .brutal-search-icon {
+      width: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-right: 2.5px solid var(--border);
+      background: var(--surface-alt);
+      flex-shrink: 0;
+    }
+
+    .pill.upi { background: var(--surface-alt); color: var(--text); border-color: var(--border); }
+    .pill.khata { background: var(--cobalt); color: var(--white); border-color: var(--border); }
+    html[data-theme="dark"] .pill.khata { background: #262C26; color: var(--lime); border-color: var(--lime); }
+
+    .alert-status-low {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--low-text);
+      white-space: nowrap;
     }
 
     .stacked-alert-wrap > .os-window {

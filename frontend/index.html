@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="styles.css?v=rupee6" />
+  <link rel="stylesheet" href="styles.css?v=rupee7" />
 </head>
 <body>
 
@@ -161,60 +161,46 @@
       <!-- Sidebar -->
       <aside>
         <div class="os-window" style="margin-bottom:20px;">
-          <div class="os-titlebar">
-            <span class="os-title-text">SMARTDUKAAN.NAV</span>
-            <span class="os-controls">
-              <button type="button" class="os-ctrl" title="Minimize" onclick="toggleWinMin(this)">_</button>
-            </span>
-          </div>
           <div class="os-body" style="padding:0;">
             <div class="wireframe-nav">
               <button class="nav-node" data-side="reports" onclick="switchView('reports')">
                 <span data-i18n="navReports">Financial Reports</span>
-                <span class="nav-connector-tag">01</span>
               </button>
               <button class="nav-node" data-side="billing" onclick="switchView('billing')">
                 <span data-i18n="navBilling">Billing (POS)</span>
-                <span class="nav-connector-tag">02</span>
               </button>
               <button class="nav-node" data-side="inventory" onclick="switchView('inventory')">
                 <span data-i18n="navInventory">Inventory (Stock)</span>
-                <span class="nav-connector-tag">03</span>
               </button>
               <button class="nav-node" data-side="expenses" onclick="switchView('expenses')">
                 <span data-i18n="navExpenses">Expense Tracker</span>
-                <span class="nav-connector-tag">04</span>
               </button>
               <button class="nav-node" data-side="khata" onclick="switchView('khata')">
                 <span data-i18n="navKhata">Khata / Credit</span>
-                <span class="nav-connector-tag">05</span>
               </button>
               <button class="nav-node" data-side="ocr" onclick="switchView('ocr')">
                 <span data-i18n="navOcr">OCR Scanner</span>
-                <span class="nav-connector-tag">06</span>
               </button>
               <button class="nav-node" data-side="profile" onclick="switchView('profile')">
                 <span data-i18n="navProfile">Shop Profile</span>
-                <span class="nav-connector-tag">07</span>
               </button>
             </div>
           </div>
         </div>
 
-        <!-- Stacked Multi-Window System Alert (No Emoji, Red = Low, Green = Safe) -->
+        <!-- Stacked Multi-Window Stock Status Alert (No Emoji, Red = Low, Green = Safe) -->
         <div id="alert-widget" class="stacked-alert-wrap">
           <div class="os-window white-surface">
             <div class="os-titlebar lime">
-              <span class="os-title-text">SYSTEM // ALERT</span>
+              <span class="os-title-text" data-i18n="stockStatusHead">STOCK STATUS</span>
               <span class="os-controls">
                 <button type="button" class="os-ctrl" title="Minimize" onclick="toggleWinMin(this)">_</button>
                 <button type="button" class="os-ctrl" title="Dismiss Alert" onclick="dismissAlert(true)">×</button>
               </span>
             </div>
             <div class="os-body" style="padding:14px;">
-              <div class="display" style="font-size:14px; margin-bottom:10px;" data-i18n="stockStatusHead">Stock Status</div>
               <div id="alert-list"></div>
-              <button class="brutal-btn cyan" style="margin-top:12px; width:100%; justify-content:center;" onclick="openLowStockInventory()">
+              <button class="brutal-btn lime" style="margin-top:12px; width:100%; justify-content:center;" onclick="openLowStockInventory()">
                 <span data-i18n="restockBtn">Restock Low Items</span> →
               </button>
             </div>
@@ -231,27 +217,25 @@
         <!-- Portal Top Bar -->
         <div class="dash-topbar">
           <div>
-            <div class="display" style="font-size:20px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <div class="display" style="font-size:20px;">
               <span data-i18n="portalTitle">Merchant Portal</span>
-              <span id="api-status-pill" class="pill stock-low" style="font-size:10px;">DEMO MODE</span>
             </div>
             <div style="font-size:12px; color:var(--text-muted);">
               <span id="store-name-label">SHARMA GENERAL STORE</span> • GSTIN: <span id="store-gstin-label" class="mono-num">19AABCT1332L1ZS</span>
             </div>
           </div>
           <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-            <button id="lang-toggle" class="brutal-btn cobalt" onclick="toggleLang()">EN / हिंदी</button>
+            <button id="lang-toggle" class="brutal-btn lang-btn" onclick="toggleLang()">EN / हिंदी</button>
             <button id="logout-btn" class="brutal-btn white" style="display:none;" onclick="logoutUser()">Logout</button>
-            <button class="brutal-btn white" onclick="switchView('landing')">← Home</button>
           </div>
         </div>
 
         <!-- ==================== VIEW 2: DASHBOARD (REPORTS) ==================== -->
         <section id="view-reports" class="view-section">
           <div class="kpi-grid">
-            <div class="os-window">
+            <div class="os-window white-surface">
               <div class="os-titlebar">
-                <span class="os-title-text">REVENUE.DAT</span>
+                <span class="os-title-text">REVENUE</span>
                 <span class="os-controls"><button type="button" class="os-ctrl" title="Minimize" onclick="toggleWinMin(this)">_</button></span>
               </div>
               <div class="os-body">
@@ -261,19 +245,19 @@
             </div>
 
             <div class="os-window white-surface">
-              <div class="os-titlebar cobalt">
-                <span class="os-title-text">EXPENSES.DAT</span>
+              <div class="os-titlebar">
+                <span class="os-title-text">EXPENSES</span>
                 <span class="os-controls"><button type="button" class="os-ctrl" title="Minimize" onclick="toggleWinMin(this)">_</button></span>
               </div>
               <div class="os-body">
                 <div class="kpi-label" data-i18n="kpiExpenses">Total Expenses</div>
-                <div class="kpi-value" id="kpi-expenses">-₹0.00</div>
+                <div class="kpi-value" id="kpi-expenses" style="color:var(--low-text);">-₹0.00</div>
               </div>
             </div>
 
-            <div class="os-window cyan-surface">
+            <div class="os-window white-surface">
               <div class="os-titlebar">
-                <span class="os-title-text">BALANCE.DAT</span>
+                <span class="os-title-text">BALANCE</span>
                 <span class="os-controls"><button type="button" class="os-ctrl" title="Minimize" onclick="toggleWinMin(this)">_</button></span>
               </div>
               <div class="os-body">
@@ -282,9 +266,9 @@
               </div>
             </div>
 
-            <div class="os-window">
-              <div class="os-titlebar lime">
-                <span class="os-title-text">STOCK_VAL.DAT</span>
+            <div class="os-window white-surface">
+              <div class="os-titlebar">
+                <span class="os-title-text">STOCK VALUE</span>
                 <span class="os-controls"><button type="button" class="os-ctrl" title="Minimize" onclick="toggleWinMin(this)">_</button></span>
               </div>
               <div class="os-body">
@@ -333,7 +317,7 @@
           <div class="pos-grid">
             <div class="os-window">
               <div class="os-titlebar">
-                <span class="os-title-text" data-i18n="posCatalog">POS_CATALOG // QUICK ADD</span>
+                <span class="os-title-text" data-i18n="posCatalog">POS CATALOG // QUICK ADD</span>
                 <span class="os-controls">
                   <button type="button" class="os-ctrl" title="Minimize" onclick="toggleWinMin(this)">_</button>
                   <button type="button" class="os-ctrl" title="Expand" onclick="toggleWinMax(this)">□</button>
@@ -355,8 +339,8 @@
             </div>
 
             <div class="os-window white-surface">
-              <div class="os-titlebar cobalt">
-                <span class="os-title-text" data-i18n="billSummary">BILL_SUMMARY &amp; GST</span>
+              <div class="os-titlebar">
+                <span class="os-title-text" data-i18n="billSummary">BILL SUMMARY &amp; GST</span>
                 <span class="os-controls">
                   <button type="button" class="os-ctrl" title="Minimize" onclick="toggleWinMin(this)">_</button>
                   <button type="button" class="os-ctrl" title="Expand" onclick="toggleWinMax(this)">□</button>
@@ -442,7 +426,7 @@
         <section id="view-inventory" class="view-section">
           <div class="os-window white-surface">
             <div class="os-titlebar">
-              <span class="os-title-text" data-i18n="invTitle">INVENTORY_STOCK_MANAGEMENT.DB</span>
+              <span class="os-title-text" data-i18n="invTitle">INVENTORY STOCK MANAGEMENT</span>
               <span class="os-controls">
                 <button type="button" class="os-ctrl" title="Minimize" onclick="toggleWinMin(this)">_</button>
               </span>
@@ -498,8 +482,8 @@
         <!-- ==================== VIEW 5: EXPENSE TRACKER ==================== -->
         <section id="view-expenses" class="view-section">
           <div class="os-window white-surface">
-            <div class="os-titlebar cobalt">
-              <span class="os-title-text" data-i18n="expTitle">EXPENSE_TRACKER.LOG</span>
+            <div class="os-titlebar">
+              <span class="os-title-text" data-i18n="expTitle">EXPENSE TRACKER</span>
               <span class="os-controls">
                 <button type="button" class="os-ctrl" title="Minimize" onclick="toggleWinMin(this)">_</button>
               </span>
@@ -549,7 +533,7 @@
         <section id="view-khata" class="view-section">
           <div class="os-window white-surface">
             <div class="os-titlebar">
-              <span class="os-title-text" data-i18n="khataTitle">KHATA_CREDIT_LEDGER.DB</span>
+              <span class="os-title-text" data-i18n="khataTitle">KHATA / CREDIT LEDGER</span>
               <span class="os-controls">
                 <button type="button" class="os-ctrl" title="Minimize" onclick="toggleWinMin(this)">_</button>
               </span>
@@ -594,8 +578,8 @@
         <!-- ==================== VIEW 7: OCR SCANNER ==================== -->
         <section id="view-ocr" class="view-section">
           <div class="os-window white-surface">
-            <div class="os-titlebar lime">
-              <span class="os-title-text" data-i18n="ocrTitle">OCR_INVOICE_SCANNER.SYS</span>
+            <div class="os-titlebar">
+              <span class="os-title-text" data-i18n="ocrTitle">OCR INVOICE SCANNER</span>
               <span class="os-controls">
                 <button type="button" class="os-ctrl" title="Minimize" onclick="toggleWinMin(this)">_</button>
               </span>
@@ -641,8 +625,8 @@
         <!-- ==================== VIEW 8: SHOP PROFILE ==================== -->
         <section id="view-profile" class="view-section">
           <div class="os-window white-surface">
-            <div class="os-titlebar cobalt">
-              <span class="os-title-text" data-i18n="profileTitle">SHOP_PROFILE_SETTINGS.CFG</span>
+            <div class="os-titlebar">
+              <span class="os-title-text" data-i18n="profileTitle">SHOP PROFILE SETTINGS</span>
               <span class="os-controls">
                 <button type="button" class="os-ctrl" title="Minimize" onclick="toggleWinMin(this)">_</button>
               </span>

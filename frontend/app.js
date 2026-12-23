@@ -67,19 +67,19 @@ const i18n = {
     kpiBalance: 'Net Balance',
     kpiStock: 'Total Stock Value',
     recentLedger: 'RECENT TRANSACTIONS LEDGER',
-    posCatalog: 'POS_CATALOG // QUICK ADD',
-    billSummary: 'BILL_SUMMARY & GST',
+    posCatalog: 'POS CATALOG // QUICK ADD',
+    billSummary: 'BILL SUMMARY & GST',
     subtotal: 'Subtotal:',
     gstRate: 'GST Rate:',
     totalTax: 'Total Tax (GST):',
     grandTotal: 'Grand Total:',
     checkoutMode: 'Checkout Mode',
     completeBtn: 'Complete Checkout',
-    invTitle: 'INVENTORY_STOCK_MANAGEMENT.DB',
-    expTitle: 'EXPENSE_TRACKER.LOG',
-    khataTitle: 'KHATA_CREDIT_LEDGER.DB',
-    ocrTitle: 'OCR_INVOICE_SCANNER.SYS',
-    profileTitle: 'SHOP_PROFILE_SETTINGS.CFG'
+    invTitle: 'INVENTORY STOCK MANAGEMENT',
+    expTitle: 'EXPENSE TRACKER',
+    khataTitle: 'KHATA / CREDIT LEDGER',
+    ocrTitle: 'OCR INVOICE SCANNER',
+    profileTitle: 'SHOP PROFILE SETTINGS'
   },
   hi: {
     portalTitle: 'व्यापारी पोर्टल',
@@ -520,7 +520,7 @@ function renderAlerts() {
   container.innerHTML = ordered.map(p => `
     <div class="alert-item ${p.isLow ? 'low' : 'safe'}">
       <span><strong>${p.name}</strong></span>
-      <span class="alert-badge mono-num">${p.stock} ${p.isLow ? 'LOW' : 'SAFE'}</span>
+      ${p.isLow ? `<span class="alert-status-low mono-num">${p.stock} LOW</span>` : ''}
     </div>
   `).join('');
 }
