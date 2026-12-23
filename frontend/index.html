@@ -686,29 +686,57 @@
 
         <form id="auth-form" onsubmit="submitAuth(event)">
           <div style="margin-bottom:12px;">
-            <label class="field-label" for="auth-username">Username</label>
-            <input id="auth-username" class="brutal-input" type="text" placeholder="sharma_store" required />
+            <label class="field-label" for="auth-username">Username *</label>
+            <input id="auth-username" class="brutal-input" type="text" placeholder="Enter your username" required />
           </div>
 
-          <div id="signup-email-wrap" style="margin-bottom:12px; display:none;">
-            <label class="field-label" for="auth-email">Email</label>
-            <input id="auth-email" class="brutal-input" type="email" placeholder="merchant@smartdukaan.in" />
+          <div id="signup-fields-wrap" style="display:none;">
+            <div style="margin-bottom:12px;">
+              <label class="field-label" for="auth-email">Email *</label>
+              <input id="auth-email" class="brutal-input" type="email" placeholder="eg: something@gmail.com" />
+            </div>
           </div>
 
-          <div id="signup-store-wrap" style="margin-bottom:12px; display:none;">
-            <label class="field-label" for="auth-store">Shop Name</label>
-            <input id="auth-store" class="brutal-input" type="text" placeholder="e.g. Verma Kirana Store" />
+          <div style="margin-bottom:12px;">
+            <label class="field-label" for="auth-pass">Password *</label>
+            <input id="auth-pass" class="brutal-input" type="password" placeholder="Enter your password" required />
           </div>
 
-          <div style="margin-bottom:16px;">
-            <label class="field-label" for="auth-pass">Password</label>
-            <input id="auth-pass" class="brutal-input" type="password" placeholder="••••••••" required />
+          <div id="signup-extra-wrap" style="display:none;">
+            <div class="modal-field-grid">
+              <div>
+                <label class="field-label" for="auth-store">Shop Name *</label>
+                <input id="auth-store" class="brutal-input" type="text" placeholder="Sharma General Store" />
+              </div>
+              <div>
+                <label class="field-label" for="auth-owner">Owner Name *</label>
+                <input id="auth-owner" class="brutal-input" type="text" placeholder="Rajesh Sharma" />
+              </div>
+              <div>
+                <label class="field-label" for="auth-phone">Phone (10 Digits) *</label>
+                <input id="auth-phone" class="brutal-input mono-num" type="tel" maxlength="10" placeholder="9876543210" />
+              </div>
+              <div>
+                <label class="field-label" for="auth-gstin">GSTIN *</label>
+                <input id="auth-gstin" class="brutal-input mono-num" type="text" placeholder="19AABCT1332L1ZS" />
+              </div>
+            </div>
+            <div style="margin-bottom:14px;">
+              <label class="field-label" for="auth-address">Shop Address *</label>
+              <input id="auth-address" class="brutal-input" type="text" placeholder="14/2 Park Street" />
+            </div>
           </div>
 
-          <button type="submit" id="auth-submit-btn" class="brutal-btn lime" style="width:100%; justify-content:center; padding:11px;">
-            Login to Portal →
+          <button type="submit" id="auth-submit-btn" class="brutal-btn lime" style="width:100%; justify-content:center; padding:11px; margin-top:4px;">
+            Login
+          </button>
+          <button type="button" id="demo-continue-btn" class="brutal-btn white sm" style="width:100%; justify-content:center; margin-top:8px;" onclick="enterDemoMode()">
+            Continue in Demo Mode (No Backend)
           </button>
         </form>
+        <div id="auth-switch-hint" style="margin-top:12px; font-size:12px; text-align:center; color:var(--text-muted);">
+          Don't have an account? <button type="button" style="background:none; border:none; padding:0; color:var(--text); font-weight:700; text-decoration:underline; cursor:pointer; font-family:var(--font-mono);" onclick="switchAuthMode('signup')">Sign Up</button>
+        </div>
         <div id="auth-toast" class="toast-bar"></div>
       </div>
     </div>

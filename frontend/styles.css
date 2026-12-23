@@ -1194,7 +1194,31 @@
 
     .modal-window {
       width: 100%;
-      max-width: 440px;
+      max-width: 500px;
+      max-height: calc(100dvh - 32px);
+    }
+
+    .modal-window .os-body {
+      overflow-y: auto;
+    }
+
+    .modal-field-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    @media (max-width: 520px) {
+      .modal-field-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .toast-bar.error {
+      background: var(--low-bg);
+      color: var(--low-text);
+      border-color: var(--low-border);
     }
 
     .modal-tabs {

@@ -128,12 +128,13 @@ function todayLabel() {
   return formatDate(new Date());
 }
 
-function showToast(id, msg) {
+function showToast(id, msg, isError = false) {
   const el = document.getElementById(id);
   if (!el) return;
   el.textContent = msg;
+  el.classList.toggle('error', isError);
   el.classList.add('show');
-  setTimeout(() => el.classList.remove('show'), 3600);
+  setTimeout(() => el.classList.remove('show'), 4000);
 }
 
 function updateModeBadge() {
@@ -386,11 +387,22 @@ function handleModalBackdrop(e) {
 function switchAuthMode(mode) {
   authMode = mode;
   const isSignup = mode === 'signup';
-  document.getElementById('auth-modal-title').textContent = isSignup ? 'ACCOUNT // SIGN UP' : 'ACCOUNT // LOGIN';
-  document.getElementById('signup-email-wrap').style.display = isSignup ? 'block' : 'none';
-  document.getElementById('signup-store-wrap').style.display = isSignup ? 'block' : 'none';
-  document.getElementById('auth-email').required = isSignup;
-  document.getElementById('auth-submit-btn').textContent = isSignup ? 'Create Account →' : 'Login to Portal →';
+  document.getElementById('auth-modal-title').textContent = isSignup ? 'SMARTDUKAAN // SIGNUP' : 'SMARTDUKAAN // LOGIN';
+  document.getElementById('signup-fields-wrap').style.display = isSignup ? 'block' : 'none';
+  document.getElementById('signup-extra-wrap').style.display = isSignup ? 'block' : 'none';
+  document.getElementById('auth-username').placeholder = isSignup ? 'Choose a username' : 'Enter your username';
+  document.getElementById('auth-pass').placeholder = isSignup ? 'Create a password' : 'Enter your password';
+
+  // Match required fields from main branch SignupView
+  ['auth-email', 'auth-store', 'auth-owner', 'auth-phone', 'auth-address', 'auth-gstin'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.required = isSignup;
+  });
+
+  document.getElementById('auth-submit-btn').textContent = isSignup ? 'Complete Sign Up' : 'Login';
+  document.getElementById('auth-switch-hint').innerHTML = isSignup
+    ? 'Already have an account? <button type="button" style="background:none; border:none; padding:0; color:var(--text); font-weight:700; text-decoration:underline; cursor:pointer; font-family:var(--font-mono);" onclick="switchAuthMode(\'login\')">Login</button>'
+    : 'Don\'t have an account? <button type="button" style="background:none; border:none; padding:0; color:var(--text); font-weight:700; text-decoration:underline; cursor:pointer; font-family:var(--font-mono);" onclick="switchAuthMode(\'signup\')">Sign Up</button>';
 
   const loginTab = document.getElementById('tab-login');
   const signupTab = document.getElementById('tab-signup');
@@ -398,23 +410,50 @@ function switchAuthMode(mode) {
   signupTab.className = 'brutal-btn ' + (isSignup ? 'lime' : 'white');
   loginTab.style.justifyContent = 'center';
   signupTab.style.justifyContent = 'center';
+  document.getElementById('auth-toast').classList.remove('show');
+}
+
+function enterDemoMode() {
+  isLiveMode = false;
+  updateModeBadge();
+  closeAuthModal();
+  switchView('reports');
 }
 
 async function submitAuth(e) {
   e.preventDefault();
   const username = document.getElementById('auth-username').value.trim();
-  const email = document.getElementById('auth-email').value.trim();
-  const shopName = document.getElementById('auth-store').value.trim();
   const password = document.getElementById('auth-pass').value;
   const submitBtn = document.getElementById('auth-submit-btn');
 
   submitBtn.disabled = true;
+  submitBtn.textContent = authMode === 'signup' ? 'Creating Account...' : 'Logging in...';
+
   try {
     if (authMode === 'signup') {
+      const formData = {
+        username,
+        email: document.getElementById('auth-email').value.trim(),
+        password,
+        shopName: document.getElementById('auth-store').value.trim(),
+        ownerName: document.getElementById('auth-owner').value.trim(),
+        phone: document.getElementById('auth-phone').value.trim(),
+        address: document.getElementById('auth-address').value.trim(),
+        gstin: document.getElementById('auth-gstin').value.trim()
+      };
+
       await apiFetch('/api/auth/signup', {
         method: 'POST',
-        body: JSON.stringify({ username, email, password, shopName })
+        body: JSON.stringify(formData)
       });
+
+      showToast('auth-toast', 'Account created successfully! Redirecting to login...', false);
+      setTimeout(() => {
+        switchAuthMode('login');
+        document.getElementById('auth-username').value = username;
+        document.getElementById('auth-pass').value = '';
+      }, 1500);
+      return;
     }
 
     const loginData = await apiFetch('/api/auth/login', {
@@ -423,33 +462,32 @@ async function submitAuth(e) {
     });
 
     authToken = loginData.token;
-    currentUser = loginData.user || { username: loginData.username, shopName };
+    currentUser = loginData.user || { username: loginData.username };
     localStorage.setItem('sd_token', authToken);
     localStorage.setItem('sd_user', JSON.stringify(currentUser));
     isLiveMode = true;
 
-    showToast('auth-toast', authMode === 'signup' ? 'Account created & connected to live backend!' : 'Signed in to live backend!');
+    showToast('auth-toast', 'Login successful! Loading your store...', false);
     await syncFromBackend();
     setTimeout(() => {
       closeAuthModal();
       switchView('reports');
     }, 450);
   } catch (err) {
-    // Distinguish server validation errors from offline/network failures
     if (err.status) {
-      showToast('auth-toast', err.message);
+      showToast('auth-toast', err.message || (authMode === 'signup' ? 'Registration failed.' : 'Login failed.'), true);
     } else {
-      currentUser = { username, shopName: shopName || username };
-      isLiveMode = false;
-      updateModeBadge();
-      showToast('auth-toast', `Backend offline (${API_BASE}). Opening in Demo Mode.`);
-      setTimeout(() => {
-        closeAuthModal();
-        switchView('reports');
-      }, 900);
+      showToast(
+        'auth-toast',
+        authMode === 'signup'
+          ? 'Cannot connect to backend server.'
+          : 'Cannot connect to backend server. Make sure server.js is running.',
+        true
+      );
     }
   } finally {
     submitBtn.disabled = false;
+    submitBtn.textContent = authMode === 'signup' ? 'Complete Sign Up' : 'Login';
   }
 }
 
