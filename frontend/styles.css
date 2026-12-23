@@ -735,49 +735,74 @@
       align-items: center;
     }
 
-    /* Hero Corner Monochrome Wallet Graphic (Tilted Left, Flush With Card Bottom) */
+    /* Hero Corner Theme-Dynamic Vector Wallet SVG + Subtle Pixel Dots Overlay */
     .hero-art-panel {
       position: absolute;
-      right: 8px;
-      bottom: -48px;
-      width: clamp(270px, 36%, 430px);
-      aspect-ratio: 1 / 1;
+      right: 10px;
+      bottom: -34px;
+      width: clamp(240px, 32%, 370px);
+      aspect-ratio: 360 / 390;
       z-index: 1;
       pointer-events: none;
       overflow: hidden;
-      transform: rotate(-14deg);
+      transform: rotate(-10deg);
       transform-origin: center bottom;
-      mix-blend-mode: screen;
-      opacity: 0.48;
+      opacity: 0.92;
     }
 
-    .hero-art-base {
+    .hero-wallet-svg {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Light Mode SVG Palette (Cream white + forest/ink lines on Cobalt hero) */
+    .hero-wallet-svg .w-fill { fill: #FAF8F2; stroke: #0A1800; }
+    .hero-wallet-svg .w-shade { fill: #D7E9D0; stroke: #0A1800; }
+    .hero-wallet-svg .w-shadow { fill: #0A1800; opacity: 0.42; }
+    .hero-wallet-svg .w-ink { stroke: #0A1800; }
+    .hero-wallet-svg .w-ink-thin { stroke: #163800; opacity: 0.72; }
+    .hero-wallet-svg .w-stitch { stroke: #163800; opacity: 0.75; }
+    .hero-wallet-svg .w-rupee { fill: #0A1800; }
+
+    /* Dark Mode SVG Palette (Dark grey/green fill + light green/off-white strokes) */
+    html[data-theme="dark"] .hero-wallet-svg .w-fill { fill: #1A1F1A; stroke: #78F500; }
+    html[data-theme="dark"] .hero-wallet-svg .w-shade { fill: #0C1F06; stroke: #78F500; }
+    html[data-theme="dark"] .hero-wallet-svg .w-shadow { fill: #000000; opacity: 0.65; }
+    html[data-theme="dark"] .hero-wallet-svg .w-ink { stroke: #C2F5B8; }
+    html[data-theme="dark"] .hero-wallet-svg .w-ink-thin { stroke: #78F500; opacity: 0.75; }
+    html[data-theme="dark"] .hero-wallet-svg .w-stitch { stroke: #E6F2E0; opacity: 0.65; }
+    html[data-theme="dark"] .hero-wallet-svg .w-rupee { fill: #78F500; }
+
+    /* Subtle pixel halftone dot texture overlay (2nd image) */
+    .hero-art-dots {
       position: absolute;
       inset: 0;
+      z-index: 2;
       width: 100%;
       height: 100%;
       object-fit: cover;
-      object-position: center bottom;
-      display: block;
-      filter: grayscale(1) contrast(1.65) brightness(1.08);
+      object-position: center;
+      filter: grayscale(1) contrast(1.25);
+      mix-blend-mode: multiply;
+      opacity: 0.22;
+      pointer-events: none;
     }
 
-    /* Dark mode: matching monochrome visibility on deep green hero */
-    html[data-theme="dark"] .hero-art-panel {
+    html[data-theme="dark"] .hero-art-dots {
+      filter: grayscale(1) invert(1) contrast(1.25);
       mix-blend-mode: screen;
-      opacity: 0.46;
-    }
-
-    html[data-theme="dark"] .hero-art-base {
-      filter: grayscale(1) contrast(1.65) brightness(1.08);
+      opacity: 0.16;
     }
 
     @media (max-width: 900px) {
       .hero-art-panel {
-        width: 220px;
-        right: -10px;
-        bottom: -16px;
-        opacity: 0.35;
+        width: 210px;
+        right: -12px;
+        bottom: -24px;
+        opacity: 0.55;
       }
     }
 
