@@ -697,6 +697,55 @@
       align-items: center;
     }
 
+    /* Hero Right Artwork Panel (Wallet + Pixel Halftone Dissolve Overlay) */
+    .hero-art-panel {
+      position: relative;
+      flex: 0 1 380px;
+      width: 100%;
+      max-width: 400px;
+      aspect-ratio: 1 / 1;
+      border: 3px solid var(--forest);
+      box-shadow: 6px 6px 0px #0A1800;
+      background: #1B8734;
+      overflow: hidden;
+      align-self: center;
+    }
+
+    html[data-theme="dark"] .hero-art-panel {
+      border-color: var(--lime);
+      box-shadow: 6px 6px 0px #000000;
+    }
+
+    .hero-art-base {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center bottom;
+      display: block;
+    }
+
+    .hero-art-dots {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      mix-blend-mode: multiply;
+      opacity: 0.48;
+      pointer-events: none;
+    }
+
+    @media (max-width: 900px) {
+      .hero-art-panel {
+        flex: 1 1 100%;
+        max-width: 100%;
+        aspect-ratio: 16 / 10;
+      }
+    }
+
     /* Brutalist Feature Cards (Index tag + faded feature watermark + dots) */
     .features-grid {
       display: grid;
