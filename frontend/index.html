@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="styles.css?v=rupee3" />
+  <link rel="stylesheet" href="styles.css?v=rupee4" />
 </head>
 <body>
 
@@ -74,8 +74,12 @@
          ================================================================ -->
     <section id="view-landing" class="view-section active">
       <div class="hero-poster">
-        <div class="hero-top-row">
-          <div style="flex: 1 1 520px; min-width: 0;">
+        <div class="hero-art-panel" aria-hidden="true">
+          <img class="hero-art-base" src="assets/hero-wallet.png" alt="" />
+          <img class="hero-art-dots" src="assets/hero-dots.png" alt="" />
+        </div>
+        <div class="hero-top-row" style="position: relative; z-index: 2;">
+          <div style="flex: 1 1 520px; min-width: 0; max-width: 680px;">
             <h1 class="poster-headline">
               <span class="poster-line-blue">MANAGE YOUR</span>
               <span class="poster-highlight">STORE, POS</span>
@@ -91,11 +95,6 @@
             <div class="hero-cta-row">
               <button class="brutal-btn lime" style="padding:12px 22px; font-size:15px;" onclick="openAuthModal('signup')">Get Started →</button>
             </div>
-          </div>
-
-          <div class="hero-art-panel" aria-hidden="true">
-            <img class="hero-art-base" src="assets/hero-wallet.png" alt="" />
-            <img class="hero-art-dots" src="assets/hero-dots.png" alt="" />
           </div>
         </div>
       </div>
