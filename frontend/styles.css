@@ -735,19 +735,17 @@
       align-items: center;
     }
 
-    /* Hero Corner Theme-Dynamic Vector Wallet SVG + Subtle Pixel Dots Overlay */
+    /* Hero Corner Theme-Dynamic Vector Wallet SVG + Subtle Blended Pixel Dots Overlay */
     .hero-art-panel {
       position: absolute;
-      right: 10px;
-      bottom: -34px;
+      right: 12px;
+      bottom: -18px;
       width: clamp(240px, 32%, 370px);
       aspect-ratio: 360 / 390;
       z-index: 1;
       pointer-events: none;
       overflow: hidden;
-      transform: rotate(-10deg);
-      transform-origin: center bottom;
-      opacity: 0.92;
+      opacity: 0.94;
     }
 
     .hero-wallet-svg {
@@ -776,7 +774,7 @@
     html[data-theme="dark"] .hero-wallet-svg .w-stitch { stroke: #E6F2E0; opacity: 0.65; }
     html[data-theme="dark"] .hero-wallet-svg .w-rupee { fill: #78F500; }
 
-    /* Subtle pixel halftone dot texture overlay (2nd image) */
+    /* Subtle gradient-blended pixel halftone dot overlay (no obvious box edge) */
     .hero-art-dots {
       position: absolute;
       inset: 0;
@@ -785,16 +783,18 @@
       height: 100%;
       object-fit: cover;
       object-position: center;
-      filter: grayscale(1) contrast(1.25);
+      filter: grayscale(1) contrast(1.2);
       mix-blend-mode: multiply;
-      opacity: 0.22;
+      opacity: 0.16;
+      -webkit-mask-image: radial-gradient(ellipse at 62% 72%, rgba(0, 0, 0, 0.95) 28%, rgba(0, 0, 0, 0) 88%);
+      mask-image: radial-gradient(ellipse at 62% 72%, rgba(0, 0, 0, 0.95) 28%, rgba(0, 0, 0, 0) 88%);
       pointer-events: none;
     }
 
     html[data-theme="dark"] .hero-art-dots {
-      filter: grayscale(1) invert(1) contrast(1.25);
+      filter: grayscale(1) invert(1) contrast(1.2);
       mix-blend-mode: screen;
-      opacity: 0.16;
+      opacity: 0.12;
     }
 
     @media (max-width: 900px) {
